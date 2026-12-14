@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+import api from '../services/api';
 import {
   loginUser,
   registerUser,
@@ -14,6 +16,18 @@ import {
   callNextTicket,
   updateTicketStatus,
 } from '../services/queueService';
+
+test('api interceptor attaches JWT token when saved in localStorage', () => {
+  const handler = api.interceptors.request.handlers[0].fulfilled;
+
+  const noTokenConfig = handler({ headers: {} });
+  expect(noTokenConfig.headers.Authorization).toBeUndefined();
+
+  localStorage.setItem('queueless_token', 'my-jwt-token');
+  const withTokenConfig = handler({ headers: {} });
+  expect(withTokenConfig.headers.Authorization).toBe('Bearer my-jwt-token');
+  localStorage.clear();
+});
 
 test('auth mock functions return user and token', async () => {
   const customer = await loginUser('customer@queueless.test', '1234');
@@ -67,4 +81,37 @@ test('ticket lifecycle mocks work from join to complete', async () => {
 
   const completed = await updateTicketStatus(called.id, 'COMPLETED');
   expect(completed.status).toBe('COMPLETED');
+});
+
+test('real API mode calls Axios endpoints when VITE_USE_MOCKS is false', async () => {
+  vi.stubEnv('VITE_USE_MOCKS', 'false');
+  vi.resetModules();
+
+  const { default: liveApi } = await import('../services/api');
+  const liveService = await import('../services/queueService');
+
+  vi.spyOn(liveApi, 'get').mockResolvedValue({ data: [] });
+  vi.spyOn(liveApi, 'post').mockResolvedValue({ data: { ok: true } });
+  vi.spyOn(liveApi, 'patch').mockResolvedValue({ data: { status: 'SERVING' } });
+
+  await liveService.loginUser('a@b.com', '123');
+  await liveService.registerUser('A', 'a@b.com', '123');
+  await liveService.googleLoginUser('token');
+  await liveService.getOrganisations();
+  await liveService.getServices(1);
+  await liveService.createService(1, {});
+  await liveService.getCounters(1);
+  await liveService.createCounter(1, {});
+  await liveService.getAnalytics(1);
+  await liveService.joinQueue(101);
+  await liveService.getTicket(1);
+  await liveService.getServiceQueue(101);
+  await liveService.callNextTicket(101);
+  await liveService.updateTicketStatus(1, 'SERVING');
+
+  expect(liveApi.post).toHaveBeenCalled();
+  expect(liveApi.get).toHaveBeenCalled();
+  expect(liveApi.patch).toHaveBeenCalled();
+
+  vi.unstubAllEnvs();
 });

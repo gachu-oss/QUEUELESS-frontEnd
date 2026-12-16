@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 const PLATFORM_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Browse Organisations', to: '/organisations' },
@@ -14,8 +16,6 @@ const ROLE_HIGHLIGHTS = [
 ];
 
 export default function Footer() {
-  const currentYear = new Date().getFullYear();
-
   return (
     <footer className="bg-brand-charcoal text-white border-t border-white/10 mt-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
@@ -72,7 +72,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-white/10 mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/60">
-          <p>&copy; {currentYear} QueueLess. All rights reserved.</p>
+          <p>&copy; {CURRENT_YEAR} QueueLess. All rights reserved.</p>
           <p>Designed for multi-counter service efficiency.</p>
         </div>
       </div>

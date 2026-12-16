@@ -124,7 +124,7 @@ describe('Multi-viewport rendering across mobile (375px), tablet (768px), and de
         organisation_id: 1,
       })
     );
-    navigateTo('/staff');
+    navigateTo('/staff/dashboard');
     const { unmount } = render(<App />);
 
     expect(
@@ -143,7 +143,7 @@ describe('Multi-viewport rendering across mobile (375px), tablet (768px), and de
         organisation_id: 1,
       })
     );
-    navigateTo('/admin');
+    navigateTo('/admin/dashboard');
     render(<App />);
 
     expect(

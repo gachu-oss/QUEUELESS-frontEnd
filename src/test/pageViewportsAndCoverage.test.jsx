@@ -128,7 +128,7 @@ describe('Multi-viewport rendering across mobile (375px), tablet (768px), and de
     const { unmount } = render(<App />);
 
     expect(
-      await screen.findByText(/Staff Queue Dashboard/i)
+      await screen.findByText(/Staff Queue Desk/i)
     ).toBeInTheDocument();
     unmount();
 
@@ -147,7 +147,7 @@ describe('Multi-viewport rendering across mobile (375px), tablet (768px), and de
     render(<App />);
 
     expect(
-      await screen.findByText(/Admin Control Center/i)
+      await screen.findByText(/Huduma Express Clinic/i)
     ).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import api from './api';
+import api, { shouldUseMocks } from './api';
 import {
   mockUsers,
   mockOrganisations,
@@ -8,14 +8,12 @@ import {
   mockAnalytics,
 } from '../mocks/mockData';
 
-const useMocks = import.meta.env.VITE_USE_MOCKS !== 'false';
-
 let tickets = [...mockTickets];
 let services = [...mockServices];
 let counters = [...mockCounters];
 
 export async function loginUser(email, password) {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     if (email.includes('admin')) {
       return { access_token: 'mock-admin-token', user: mockUsers.admin };
     }
@@ -30,7 +28,7 @@ export async function loginUser(email, password) {
 }
 
 export async function registerUser(name, email, password, role = 'CUSTOMER') {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     const newUser = { id: Date.now(), name, email, role, organisation_id: 1 };
     return { access_token: 'mock-new-user-token', user: newUser };
   }
@@ -40,7 +38,7 @@ export async function registerUser(name, email, password, role = 'CUSTOMER') {
 }
 
 export async function googleLoginUser(idToken) {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     return { access_token: 'mock-google-token', user: mockUsers.customer };
   }
 
@@ -49,7 +47,7 @@ export async function googleLoginUser(idToken) {
 }
 
 export async function getOrganisations() {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     return mockOrganisations;
   }
 
@@ -58,7 +56,7 @@ export async function getOrganisations() {
 }
 
 export async function getServices(orgId) {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     return services.filter((service) => service.organisation_id === Number(orgId));
   }
 
@@ -67,7 +65,7 @@ export async function getServices(orgId) {
 }
 
 export async function createService(orgId, serviceData) {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     const newService = {
       id: Date.now(),
       organisation_id: Number(orgId),
@@ -83,7 +81,7 @@ export async function createService(orgId, serviceData) {
 }
 
 export async function getCounters(orgId) {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     return counters.filter((counter) => counter.organisation_id === Number(orgId));
   }
 
@@ -92,7 +90,7 @@ export async function getCounters(orgId) {
 }
 
 export async function createCounter(orgId, counterData) {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     const newCounter = {
       id: Date.now(),
       organisation_id: Number(orgId),
@@ -108,7 +106,7 @@ export async function createCounter(orgId, counterData) {
 }
 
 export async function getAnalytics(orgId) {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     return mockAnalytics;
   }
 
@@ -117,7 +115,7 @@ export async function getAnalytics(orgId) {
 }
 
 export async function joinQueue(serviceId) {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     const service = services.find((item) => item.id === Number(serviceId)) || services[0];
     const waitingAhead = tickets.filter(
       (ticket) => ticket.service_id === service.id && ticket.status === 'WAITING'
@@ -143,7 +141,7 @@ export async function joinQueue(serviceId) {
 }
 
 export async function getTicket(ticketId) {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     return tickets.find((ticket) => ticket.id === Number(ticketId)) || tickets[0];
   }
 
@@ -152,7 +150,7 @@ export async function getTicket(ticketId) {
 }
 
 export async function getServiceQueue(serviceId) {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     return tickets.filter((ticket) => ticket.service_id === Number(serviceId));
   }
 
@@ -160,23 +158,25 @@ export async function getServiceQueue(serviceId) {
   return response.data;
 }
 
-export async function callNextTicket(serviceId) {
-  if (useMocks) {
+export async function callNextTicket(serviceId, counterId) {
+  if (shouldUseMocks()) {
     const nextTicket = tickets.find(
       (ticket) => ticket.service_id === Number(serviceId) && ticket.status === 'WAITING'
     );
     if (!nextTicket) return null;
 
     nextTicket.status = 'CALLED';
+    if (counterId) nextTicket.counter_id = Number(counterId);
     return { ...nextTicket };
   }
 
-  const response = await api.post(`/api/queues/${serviceId}/call-next`);
+  const payload = counterId ? { counter_id: Number(counterId) } : undefined;
+  const response = await api.post(`/api/queues/${serviceId}/call-next`, payload);
   return response.data;
 }
 
 export async function updateTicketStatus(ticketId, status) {
-  if (useMocks) {
+  if (shouldUseMocks()) {
     const ticket = tickets.find((item) => item.id === Number(ticketId));
     if (!ticket) return null;
 

@@ -150,7 +150,7 @@ export default function StaffDashboard() {
             {organisation ? organisation.name : 'Staff Queue Dashboard'}
           </h1>
           <p className="text-sm text-white/80 mt-1">
-            Signed in as {user?.name || 'Counter Staff'}
+            Signed in as {user?.full_name || 'Counter Staff'}
           </p>
         </div>
 

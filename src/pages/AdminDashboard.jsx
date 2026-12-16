@@ -74,6 +74,7 @@ export default function AdminDashboard() {
           .filter((u) => u.organisation_id === Number(orgId))
           .map((u, idx) => ({
             ...u,
+            name: u.full_name,
             counter_id: orgCounters[idx]?.id || null,
           }));
         setStaffMembers(initialStaff);
@@ -195,7 +196,7 @@ export default function AdminDashboard() {
             {organisation ? organisation.name : 'Admin Dashboard'}
           </h1>
           <p className="text-sm text-white/80 mt-1">
-            Signed in as {user?.name || 'Organisation Admin'}
+            Signed in as {user?.full_name || 'Organisation Admin'}
           </p>
         </div>
 

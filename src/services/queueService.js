@@ -31,11 +31,11 @@ export async function loginUser(email, password) {
 
 export async function registerUser(name, email, password, role = 'CUSTOMER') {
   if (useMocks) {
-    const newUser = { id: Date.now(), name, email, role, organisation_id: 1 };
+    const newUser = { id: Date.now(), full_name: name, email, role, organisation_id: 1 };
     return { access_token: 'mock-new-user-token', user: newUser };
   }
 
-  const response = await api.post('/api/auth/register', { name, email, password, role });
+  const response = await api.post('/api/auth/register', { full_name: name, email, password, role });
   return response.data;
 }
 

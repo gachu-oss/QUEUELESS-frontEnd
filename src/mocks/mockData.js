@@ -1,21 +1,21 @@
 export const mockUsers = {
   customer: {
     id: 1,
-    name: 'Amina Wanjiku',
+    full_name: 'Amina Wanjiku',
     email: 'customer@queueless.test',
     role: 'CUSTOMER',
     organisation_id: null,
   },
   staff: {
     id: 2,
-    name: 'Brian Ochieng',
+    full_name: 'Brian Ochieng',
     email: 'staff@queueless.test',
     role: 'STAFF',
     organisation_id: 1,
   },
   admin: {
     id: 3,
-    name: 'Grace Muthoni',
+    full_name: 'Grace Muthoni',
     email: 'admin@queueless.test',
     role: 'ADMIN',
     organisation_id: 1,

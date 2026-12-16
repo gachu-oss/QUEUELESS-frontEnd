@@ -118,9 +118,14 @@ test('Login form authenticates and redirects by role, and handles errors', async
   fireEvent.change(screen.getByLabelText(/Email/i), {
     target: { value: 'admin@queueless.test' },
   });
-  fireEvent.change(screen.getByLabelText(/Password/i), {
+  fireEvent.change(screen.getByLabelText(/^Password$/i), {
     target: { value: 'secret123' },
   });
+  if (screen.queryByLabelText(/Confirm Password/i)) {
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
+    target: { value: 'secret123' },
+  });
+  }
   fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
 
   await waitFor(() => {
@@ -167,9 +172,14 @@ test('Register form creates account and redirects', async () => {
   fireEvent.change(screen.getByLabelText(/Email/i), {
     target: { value: 'brian@queueless.test' },
   });
-  fireEvent.change(screen.getByLabelText(/Password/i), {
+  fireEvent.change(screen.getByLabelText(/^Password$/i), {
     target: { value: 'secret123' },
   });
+  if (screen.queryByLabelText(/Confirm Password/i)) {
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
+    target: { value: 'secret123' },
+  });
+  }
   fireEvent.change(screen.getByLabelText(/Account Role/i), {
     target: { value: 'STAFF' },
   });
@@ -193,7 +203,10 @@ test('Login and Register display error banners on API failure', async () => {
   );
 
   fireEvent.change(screen.getByLabelText(/Email/i), { target: { value: 'a@b.com' } });
-  fireEvent.change(screen.getByLabelText(/Password/i), { target: { value: '123' } });
+  fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: '123' } });
+  if (screen.queryByLabelText(/Confirm Password/i)) {
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), { target: { value: '123' } });
+  }
   fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
 
   await waitFor(() => {
@@ -212,7 +225,10 @@ test('Login and Register display error banners on API failure', async () => {
 
   fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: 'Test' } });
   fireEvent.change(screen.getByLabelText(/Email/i), { target: { value: 'a@b.com' } });
-  fireEvent.change(screen.getByLabelText(/Password/i), { target: { value: '123' } });
+  fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: '123' } });
+  if (screen.queryByLabelText(/Confirm Password/i)) {
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), { target: { value: '123' } });
+  }
   fireEvent.click(screen.getByRole('button', { name: /Create Account/i }));
 
   await waitFor(() => {

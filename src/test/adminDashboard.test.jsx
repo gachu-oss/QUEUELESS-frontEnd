@@ -29,20 +29,40 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test('renders analytics metrics, active services, and counters', async () => {
+test('renders overview analytics metrics and navigation tabs', async () => {
   renderAdminDashboard();
 
   expect(await screen.findByText(/Huduma Express Clinic/i)).toBeInTheDocument();
   expect(screen.getByText('Tickets Today')).toBeInTheDocument();
   expect(screen.getByText('24')).toBeInTheDocument();
-  expect(screen.getByText('Counter 1')).toBeInTheDocument();
-  expect(screen.getByText('Counter 2')).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: /Overview/i })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: /Services/i })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: /Counters/i })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: /Staff/i })).toBeInTheDocument();
 });
 
-test('creates a new service and displays it in active services', async () => {
+test('navigates between tabs using Overview quick-action links', async () => {
   renderAdminDashboard();
 
-  expect(await screen.findByText(/Add New Service/i)).toBeInTheDocument();
+  await screen.findByText(/Huduma Express Clinic/i);
+
+  fireEvent.click(screen.getByRole('button', { name: /Manage Services/i }));
+  expect(screen.getByText(/Add New Service/i)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('tab', { name: /Overview/i }));
+  fireEvent.click(screen.getByRole('button', { name: /Manage Counters/i }));
+  expect(screen.getByText(/Add Service Counter/i)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('tab', { name: /Overview/i }));
+  fireEvent.click(screen.getByRole('button', { name: /Manage Staff/i }));
+  expect(screen.getByRole('heading', { name: /Add Staff Member/i })).toBeInTheDocument();
+});
+
+test('switches to Services tab and creates a new service', async () => {
+  renderAdminDashboard();
+
+  await screen.findByText(/Huduma Express Clinic/i);
+  fireEvent.click(screen.getByRole('tab', { name: /Services/i }));
 
   fireEvent.change(screen.getByLabelText(/Service Name/i), {
     target: { value: 'Dental Care' },
@@ -60,10 +80,14 @@ test('creates a new service and displays it in active services', async () => {
   expect(screen.getAllByText(/Dental Care/i).length).toBeGreaterThan(0);
 });
 
-test('creates a new counter assigned to a service', async () => {
+test('switches to Counters tab and creates a new counter', async () => {
   renderAdminDashboard();
 
-  expect(await screen.findByText(/Add Service Counter/i)).toBeInTheDocument();
+  await screen.findByText(/Huduma Express Clinic/i);
+  fireEvent.click(screen.getByRole('tab', { name: /Counters/i }));
+
+  expect(screen.getByText('Counter 1')).toBeInTheDocument();
+  expect(screen.getByText('Counter 2')).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText(/Counter Name/i), {
     target: { value: 'Counter 3' },
@@ -76,4 +100,75 @@ test('creates a new counter assigned to a service', async () => {
 
   expect(await screen.findByText(/Counter "Counter 3" created/i)).toBeInTheDocument();
   expect(screen.getByText('Counter 3')).toBeInTheDocument();
+});
+
+test('switches to Staff tab and adds staff members with assigned and unassigned counters', async () => {
+  renderAdminDashboard();
+
+  await screen.findByText(/Huduma Express Clinic/i);
+  fireEvent.click(screen.getByRole('tab', { name: /Staff/i }));
+
+  expect(screen.getByText('Brian Ochieng')).toBeInTheDocument();
+  expect(screen.getByText('Grace Muthoni')).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText(/Full Name/i), {
+    target: { value: 'David Kamau' },
+  });
+  fireEvent.change(screen.getByLabelText(/Email Address/i), {
+    target: { value: 'david@queueless.test' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /Add Staff Member/i }));
+
+  expect(screen.getByText(/Staff member "David Kamau" added/i)).toBeInTheDocument();
+  expect(screen.getByText('David Kamau')).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText(/Full Name/i), {
+    target: { value: 'Sarah Njeri' },
+  });
+  fireEvent.change(screen.getByLabelText(/Email Address/i), {
+    target: { value: 'sarah@queueless.test' },
+  });
+  fireEvent.change(screen.getByLabelText(/^Role$/i), {
+    target: { value: 'ADMIN' },
+  });
+  fireEvent.change(screen.getByLabelText(/Assigned Counter/i), {
+    target: { value: '' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /Add Staff Member/i }));
+
+  expect(screen.getByText(/Staff member "Sarah Njeri" added/i)).toBeInTheDocument();
+  expect(screen.getByText(/sarah@queueless.test · Unassigned/i)).toBeInTheDocument();
+});
+
+test('renders fallback titles and empty states when organisation has no configured items', async () => {
+  localStorage.setItem(
+    'queueless_user',
+    JSON.stringify({
+      id: 99,
+      email: 'newadmin@queueless.test',
+      role: 'ADMIN',
+      organisation_id: 999,
+    })
+  );
+  localStorage.setItem('queueless_token', 'mock-new-admin-token');
+
+  render(
+    <AuthProvider>
+      <MemoryRouter>
+        <AdminDashboard />
+      </MemoryRouter>
+    </AuthProvider>
+  );
+
+  expect(await screen.findByRole('heading', { name: /Admin Dashboard/i })).toBeInTheDocument();
+  expect(screen.getByText(/Signed in as Organisation Admin/i)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('tab', { name: /Services/i }));
+  expect(screen.getByText(/No services configured yet\./i)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('tab', { name: /Counters/i }));
+  expect(screen.getByText(/No counters configured yet\./i)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('tab', { name: /Staff/i }));
+  expect(screen.getByText(/No staff members assigned yet\./i)).toBeInTheDocument();
 });

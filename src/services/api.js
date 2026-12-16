@@ -17,14 +17,29 @@ export function getErrorMessage(
 
   const detail = error.response?.data?.detail;
 
-  // Standard FastAPI error: { "detail": "Invalid credentials" }
+  // Standard FastAPI string error: { "detail": "Invalid credentials" }
   if (typeof detail === 'string' && detail.trim()) {
     return detail;
   }
 
+  // Structured FastAPI object error: { "detail": { "code": "...", "message": "..." } }
+  if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
+    if (typeof detail.message === 'string' && detail.message.trim()) {
+      return detail.message;
+    }
+    return 'Something went wrong.';
+  }
+
   // FastAPI / Pydantic 422 validation error: { "detail": [{ "msg": "..." }] }
-  if (Array.isArray(detail) && detail.length > 0) {
-    return detail.map((item) => item?.msg || 'Validation error').join(', ');
+  if (Array.isArray(detail)) {
+    if (detail.length === 0 || (detail.length === 1 && !detail[0]?.msg)) {
+      return 'Please check the form and try again.';
+    }
+    return detail
+      .map((item) =>
+        item?.msg ? item.msg.replace(/^Value error, /, '') : 'Validation error'
+      )
+      .join(', ');
   }
 
   // Backend offline or CORS/network failure
@@ -71,16 +86,27 @@ api.interceptors.response.use(
       localStorage.removeItem('queueless_user');
     }
 
+    const rawDetail = error.response?.data?.detail;
     const message = getErrorMessage(error);
     error.userMessage = message;
 
     if (error.response) {
-      error.response.data = {
-        ...(typeof error.response.data === 'object' && error.response.data !== null
-          ? error.response.data
-          : {}),
-        detail: message,
-      };
+      const nextData =
+        typeof error.response.data === 'object' && error.response.data !== null
+          ? { ...error.response.data }
+          : {};
+
+      if (
+        rawDetail &&
+        typeof rawDetail === 'object' &&
+        !Array.isArray(rawDetail) &&
+        rawDetail.code
+      ) {
+        nextData.code = rawDetail.code;
+      }
+
+      nextData.detail = message;
+      error.response.data = nextData;
     }
 
     return Promise.reject(error);

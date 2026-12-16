@@ -10,15 +10,7 @@ import Organisations from './pages/Organisations';
 import OrganisationServices from './pages/OrganisationServices';
 import TicketStatus from './pages/TicketStatus';
 import StaffDashboard from './pages/StaffDashboard';
-
-function PlaceholderPage({ title }) {
-  return (
-    <div className="max-w-4xl mx-auto p-6">
-      <h1 className="text-2xl font-bold text-brand-green">{title}</h1>
-      <p className="text-gray-600 mt-2">Page coming in the next PR.</p>
-    </div>
-  );
-}
+import AdminDashboard from './pages/AdminDashboard';
 
 function AppContent() {
   const { user, logout } = useAuth();
@@ -46,7 +38,7 @@ function AppContent() {
             path="/admin/dashboard"
             element={
               <ProtectedRoute allowedRoles={['ADMIN']}>
-                <PlaceholderPage title="Admin Dashboard" />
+                <AdminDashboard />
               </ProtectedRoute>
             }
           />

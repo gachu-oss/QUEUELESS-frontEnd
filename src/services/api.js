@@ -1,12 +1,27 @@
 import axios from 'axios';
 
 const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+export const UNAUTHORIZED_EVENT = 'queueless:unauthorized';
+
+const AUTH_EXEMPT_PATHS = ['/auth/login', '/auth/register', '/auth/google'];
 
 export function shouldUseMocks(env = import.meta.env) {
   if (env.VITE_USE_MOCKS === 'true') return true;
   if (env.VITE_USE_MOCKS === 'false') return false;
   if (env.MODE === 'test') return true;
   return !env.VITE_API_URL;
+}
+
+export function getGoogleClientId(env = import.meta.env) {
+  const value = (env.VITE_GOOGLE_CLIENT_ID || '').trim();
+  if (
+    !value ||
+    value === 'demo-client-id' ||
+    value.startsWith('your-google-oauth-client-id')
+  ) {
+    return '';
+  }
+  return value;
 }
 
 export function getErrorMessage(
@@ -80,10 +95,16 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     const requestUrl = error.config?.url || '';
+    const isAuthEndpoint = AUTH_EXEMPT_PATHS.some((path) =>
+      requestUrl.includes(path)
+    );
 
-    if (status === 401 && !requestUrl.includes('/auth/login')) {
+    if (status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('queueless_token');
       localStorage.removeItem('queueless_user');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+      }
     }
 
     const rawDetail = error.response?.data?.detail;

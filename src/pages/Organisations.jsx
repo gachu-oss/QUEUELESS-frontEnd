@@ -12,22 +12,29 @@ export default function Organisations() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    let active = true;
     async function loadOrganisations() {
       try {
         const data = await getOrganisations();
-        setOrganisations(data);
+        if (active) setOrganisations(data);
       } catch (err) {
-        setError(err.response?.data?.detail || 'Failed to load organisations.');
+        if (active) {
+          setError(err.response?.data?.detail || 'Failed to load organisations.');
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
     loadOrganisations();
+    return () => {
+      active = false;
+    };
   }, []);
 
+  const trimmedSearch = search.trim();
   const filteredOrgs = organisations.filter((org) => {
-    const query = search.toLowerCase();
+    const query = trimmedSearch.toLowerCase();
     return (
       org.name.toLowerCase().includes(query) ||
       (org.location && org.location.toLowerCase().includes(query))
@@ -51,6 +58,7 @@ export default function Organisations() {
 
         <input
           type="text"
+          aria-label="Search organisations"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by name or location..."
@@ -60,9 +68,13 @@ export default function Organisations() {
 
       <ErrorBanner message={error} />
 
-      {filteredOrgs.length === 0 ? (
+      {!error && filteredOrgs.length === 0 ? (
         <Card className="text-center py-10">
-          <p className="text-gray-600 text-sm">No organisations match "{search}".</p>
+          <p className="text-gray-600 text-sm">
+            {trimmedSearch
+              ? `No organisations match "${trimmedSearch}".`
+              : 'No organisations are available yet.'}
+          </p>
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

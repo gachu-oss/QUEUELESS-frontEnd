@@ -4,13 +4,42 @@ import {
   mockOrganisations,
   mockServices,
   mockCounters,
+  mockStaffMembers,
   mockTickets,
   mockAnalytics,
 } from '../mocks/mockData';
 
-let tickets = [...mockTickets];
-let services = [...mockServices];
-let counters = [...mockCounters];
+const ACTIVE_STATUSES = ['WAITING', 'CALLED', 'SERVING'];
+
+let organisations = mockOrganisations.map((o) => ({ ...o }));
+let tickets = mockTickets.map((t) => ({ ...t }));
+let services = mockServices.map((s) => ({ ...s }));
+let counters = mockCounters.map((c) => ({ ...c }));
+let staffMembers = mockStaffMembers.map((m) => ({ ...m }));
+
+function getStoredUserId() {
+  try {
+    const raw = localStorage.getItem('queueless_user');
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed?.id ?? 1;
+  } catch {
+    return 1;
+  }
+}
+
+export async function getCurrentUser() {
+  if (shouldUseMocks()) {
+    try {
+      const raw = localStorage.getItem('queueless_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  const response = await api.get('/api/auth/me');
+  return response.data;
+}
 
 export async function loginUser(email, password) {
   if (shouldUseMocks()) {
@@ -35,7 +64,7 @@ export async function registerUser(name, email, password, role = 'CUSTOMER') {
       full_name: name,
       email,
       role,
-      organisation_id: 1,
+      organisation_id: role === 'CUSTOMER' ? null : 1,
     };
     return { access_token: 'mock-new-user-token', user: newUser };
   }
@@ -60,16 +89,38 @@ export async function googleLoginUser(idToken) {
 
 export async function getOrganisations() {
   if (shouldUseMocks()) {
-    return mockOrganisations;
+    return organisations.filter((org) => org.is_active !== false);
   }
 
   const response = await api.get('/api/organisations');
   return response.data;
 }
 
+export async function createOrganisation(orgData) {
+  if (shouldUseMocks()) {
+    const newOrg = {
+      id: Date.now(),
+      is_active: true,
+      ...orgData,
+    };
+    organisations.push(newOrg);
+    return newOrg;
+  }
+
+  const response = await api.post('/api/organisations', orgData);
+  return response.data;
+}
+
 export async function getServices(orgId) {
   if (shouldUseMocks()) {
-    return services.filter((service) => service.organisation_id === Number(orgId));
+    return services
+      .filter((service) => service.organisation_id === Number(orgId))
+      .map((service) => ({
+        ...service,
+        waiting_count: tickets.filter(
+          (ticket) => ticket.service_id === service.id && ticket.status === 'WAITING'
+        ).length,
+      }));
   }
 
   const response = await api.get(`/api/organisations/${orgId}/services`);
@@ -82,6 +133,7 @@ export async function createService(orgId, serviceData) {
       id: Date.now(),
       organisation_id: Number(orgId),
       is_active: true,
+      waiting_count: 0,
       ...serviceData,
     };
     services.push(newService);
@@ -89,6 +141,21 @@ export async function createService(orgId, serviceData) {
   }
 
   const response = await api.post(`/api/organisations/${orgId}/services`, serviceData);
+  return response.data;
+}
+
+export async function updateService(orgId, serviceId, serviceData) {
+  if (shouldUseMocks()) {
+    const index = services.findIndex((s) => s.id === Number(serviceId));
+    if (index === -1) return null;
+    services[index] = { ...services[index], ...serviceData };
+    return { ...services[index] };
+  }
+
+  const response = await api.patch(
+    `/api/organisations/${orgId}/services/${serviceId}`,
+    serviceData
+  );
   return response.data;
 }
 
@@ -117,9 +184,51 @@ export async function createCounter(orgId, counterData) {
   return response.data;
 }
 
+export async function getStaffMembers(orgId) {
+  if (shouldUseMocks()) {
+    return staffMembers.filter(
+      (member) => member.organisation_id === Number(orgId)
+    );
+  }
+
+  const response = await api.get(`/api/organisations/${orgId}/members`);
+  return response.data;
+}
+
+export async function addStaffMember(orgId, memberData) {
+  if (shouldUseMocks()) {
+    const displayName = memberData.full_name || memberData.name;
+    const newMember = {
+      id: Date.now(),
+      organisation_id: Number(orgId),
+      counter_id: null,
+      ...memberData,
+      name: displayName,
+      full_name: displayName,
+    };
+    staffMembers.push(newMember);
+    return newMember;
+  }
+
+  const response = await api.post(`/api/organisations/${orgId}/members`, memberData);
+  return response.data;
+}
+
+export async function removeStaffMember(orgId, memberId) {
+  if (shouldUseMocks()) {
+    staffMembers = staffMembers.filter((m) => m.id !== Number(memberId));
+    return { ok: true };
+  }
+
+  const response = await api.delete(
+    `/api/organisations/${orgId}/members/${memberId}`
+  );
+  return response.data;
+}
+
 export async function getAnalytics(orgId) {
   if (shouldUseMocks()) {
-    return mockAnalytics;
+    return { ...mockAnalytics, organisation_id: Number(orgId) };
   }
 
   const response = await api.get(`/api/organisations/${orgId}/analytics`);
@@ -128,33 +237,69 @@ export async function getAnalytics(orgId) {
 
 export async function joinQueue(serviceId) {
   if (shouldUseMocks()) {
-    const service = services.find((item) => item.id === Number(serviceId)) || services[0];
+    const service =
+      services.find((item) => item.id === Number(serviceId)) || services[0];
+    const userId = getStoredUserId();
+
+    const existing = tickets.find(
+      (ticket) =>
+        ticket.service_id === service.id &&
+        ticket.user_id === userId &&
+        ACTIVE_STATUSES.includes(ticket.status)
+    );
+
+    if (existing) {
+      const error = new Error('You already have an active ticket for this service.');
+      error.response = {
+        status: 409,
+        data: {
+          code: 'TICKET_ALREADY_ACTIVE',
+          detail: 'You already have an active ticket for this service.',
+        },
+      };
+      error.userMessage = 'You already have an active ticket for this service.';
+      throw error;
+    }
+
     const waitingAhead = tickets.filter(
       (ticket) => ticket.service_id === service.id && ticket.status === 'WAITING'
     ).length;
 
     const newTicket = {
-      id: Date.now(),
+      id: Date.now() + Math.floor(Math.random() * 1000),
       ticket_number: `${service.prefix}-${String(tickets.length + 1).padStart(3, '0')}`,
       service_id: service.id,
       service_name: service.name,
-      user_id: 1,
+      user_id: userId,
       status: 'WAITING',
       position: waitingAhead + 1,
-      estimated_wait_minutes: (waitingAhead + 1) * service.avg_service_minutes,
+      estimated_wait_minutes: waitingAhead * service.avg_service_minutes,
       counter_id: null,
+      created_at: new Date().toISOString(),
     };
     tickets.push(newTicket);
-    return newTicket;
+    return { ...newTicket };
   }
 
-  const response = await api.post('/api/tickets', { service_id: serviceId });
+  const response = await api.post('/api/tickets', { service_id: Number(serviceId) });
+  return response.data;
+}
+
+export async function getMyTickets() {
+  if (shouldUseMocks()) {
+    const userId = getStoredUserId();
+    return tickets
+      .filter((ticket) => ticket.user_id === userId)
+      .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+  }
+
+  const response = await api.get('/api/tickets/me');
   return response.data;
 }
 
 export async function getTicket(ticketId) {
   if (shouldUseMocks()) {
-    return tickets.find((ticket) => ticket.id === Number(ticketId)) || tickets[0];
+    return tickets.find((ticket) => ticket.id === Number(ticketId)) || null;
   }
 
   const response = await api.get(`/api/tickets/${ticketId}`);
@@ -173,7 +318,8 @@ export async function getServiceQueue(serviceId) {
 export async function callNextTicket(serviceId, counterId) {
   if (shouldUseMocks()) {
     const nextTicket = tickets.find(
-      (ticket) => ticket.service_id === Number(serviceId) && ticket.status === 'WAITING'
+      (ticket) =>
+        ticket.service_id === Number(serviceId) && ticket.status === 'WAITING'
     );
     if (!nextTicket) return null;
 

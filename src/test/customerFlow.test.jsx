@@ -10,6 +10,7 @@ function renderCustomerRoutes(initialRoute = '/organisations') {
       <Routes>
         <Route path="/organisations" element={<Organisations />} />
         <Route path="/organisations/:orgId" element={<OrganisationServices />} />
+        <Route path="/customer/tickets/:id" element={<TicketStatus />} />
         <Route path="/tickets/:ticketId" element={<TicketStatus />} />
       </Routes>
     </MemoryRouter>
@@ -47,7 +48,7 @@ test('navigates to organisation services, joins queue, and cancels ticket', asyn
 });
 
 test('refreshes live ticket status on click', async () => {
-  renderCustomerRoutes('/tickets/1');
+  renderCustomerRoutes('/customer/tickets/1001');
 
   expect(await screen.findByText(/Live Digital Ticket/i)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Refresh Status/i }));

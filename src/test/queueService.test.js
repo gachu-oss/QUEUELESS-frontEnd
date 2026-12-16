@@ -81,6 +81,15 @@ test('ticket lifecycle mocks work from join to complete', async () => {
 
   const completed = await updateTicketStatus(called.id, 'COMPLETED');
   expect(completed.status).toBe('COMPLETED');
+
+  // Joining twice for the same service & user is blocked while active
+  localStorage.setItem('queueless_user', JSON.stringify({ id: 77, role: 'CUSTOMER' }));
+  const dupFirst = await joinQueue(102);
+  await expect(joinQueue(102)).rejects.toMatchObject({
+    response: { status: 409, data: { code: 'TICKET_ALREADY_ACTIVE' } },
+  });
+  await updateTicketStatus(dupFirst.id, 'CANCELLED');
+  localStorage.clear();
 });
 
 test('real API mode calls Axios endpoints when VITE_USE_MOCKS is false', async () => {
@@ -93,25 +102,34 @@ test('real API mode calls Axios endpoints when VITE_USE_MOCKS is false', async (
   vi.spyOn(liveApi, 'get').mockResolvedValue({ data: [] });
   vi.spyOn(liveApi, 'post').mockResolvedValue({ data: { ok: true } });
   vi.spyOn(liveApi, 'patch').mockResolvedValue({ data: { status: 'SERVING' } });
+  vi.spyOn(liveApi, 'delete').mockResolvedValue({ data: { ok: true } });
 
+  await liveService.getCurrentUser();
   await liveService.loginUser('a@b.com', '123');
   await liveService.registerUser('A', 'a@b.com', '123');
   await liveService.googleLoginUser('token');
   await liveService.getOrganisations();
+  await liveService.createOrganisation({ name: 'Org' });
   await liveService.getServices(1);
   await liveService.createService(1, {});
+  await liveService.updateService(1, 10, { is_active: false });
   await liveService.getCounters(1);
   await liveService.createCounter(1, {});
+  await liveService.getStaffMembers(1);
+  await liveService.addStaffMember(1, { name: 'A', email: 'a@b.com' });
+  await liveService.removeStaffMember(1, 2);
   await liveService.getAnalytics(1);
   await liveService.joinQueue(101);
+  await liveService.getMyTickets();
   await liveService.getTicket(1);
   await liveService.getServiceQueue(101);
-  await liveService.callNextTicket(101);
+  await liveService.callNextTicket(101, 2);
   await liveService.updateTicketStatus(1, 'SERVING');
 
   expect(liveApi.post).toHaveBeenCalled();
   expect(liveApi.get).toHaveBeenCalled();
   expect(liveApi.patch).toHaveBeenCalled();
+  expect(liveApi.delete).toHaveBeenCalled();
 
   vi.unstubAllEnvs();
 });

@@ -215,6 +215,6 @@ describe('queueService full branch coverage', () => {
     expect(completedTicket.status).toBe('COMPLETED');
 
     expect(await updateTicketStatus(987654321, 'CANCELLED')).toBeNull();
-    expect(await getTicket(987654321)).toBeDefined();
+    expect(await getTicket(987654321)).toBeNull();
   });
 });

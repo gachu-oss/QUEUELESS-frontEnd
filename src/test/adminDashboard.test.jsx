@@ -119,7 +119,7 @@ test('switches to Staff tab and adds staff members with assigned and unassigned 
   });
   fireEvent.click(screen.getByRole('button', { name: /Add Staff Member/i }));
 
-  expect(screen.getByText(/Staff member "David Kamau" added/i)).toBeInTheDocument();
+  expect(await screen.findByText(/Staff member "David Kamau" added/i)).toBeInTheDocument();
   expect(screen.getByText('David Kamau')).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText(/Full Name/i), {
@@ -136,7 +136,7 @@ test('switches to Staff tab and adds staff members with assigned and unassigned 
   });
   fireEvent.click(screen.getByRole('button', { name: /Add Staff Member/i }));
 
-  expect(screen.getByText(/Staff member "Sarah Njeri" added/i)).toBeInTheDocument();
+  expect(await screen.findByText(/Staff member "Sarah Njeri" added/i)).toBeInTheDocument();
   expect(screen.getByText(/sarah@queueless.test · Unassigned/i)).toBeInTheDocument();
 });
 

@@ -4,6 +4,7 @@ import { registerUser } from '../services/queueService';
 import { useAuth } from '../context/AuthContext';
 import Card from '../components/Card';
 import Button from '../components/Button';
+import Input from '../components/Input';
 import ErrorBanner from '../components/ErrorBanner';
 
 export default function Register() {
@@ -29,7 +30,7 @@ export default function Register() {
 
     setLoading(true);
     try {
-      const data = await registerUser(name, email, password, role);
+      const data = await registerUser(name.trim(), email.trim(), password, role);
       login(data.user, data.access_token);
 
       if (data.user.role === 'ADMIN') {
@@ -57,35 +58,25 @@ export default function Register() {
         <ErrorBanner message={error} />
 
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-          <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-              Full Name
-            </label>
-            <input
-              id="name"
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Jane Doe"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-green"
-            />
-          </div>
+          <Input
+            id="name"
+            label="Full Name"
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Jane Doe"
+          />
 
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="jane@example.com"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-green"
-            />
-          </div>
+          <Input
+            id="email"
+            label="Email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="jane@example.com"
+          />
 
           <div>
             <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-1">
@@ -101,42 +92,32 @@ export default function Register() {
               <option value="STAFF">Counter Staff</option>
               <option value="ADMIN">Organisation Admin</option>
             </select>
+            <p className="text-xs text-gray-500 mt-1">
+              Organisation permissions are verified and enforced by the server.
+            </p>
           </div>
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-green"
-            />
-          </div>
+          <Input
+            id="password"
+            label="Password"
+            type="password"
+            required
+            minLength={6}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="At least 6 characters"
+          />
 
-          <div>
-            <label
-              htmlFor="confirmPassword"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
-              Confirm Password
-            </label>
-            <input
-              id="confirmPassword"
-              type="password"
-              required
-              minLength={6}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Re-enter your password"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-green"
-            />
-          </div>
+          <Input
+            id="confirmPassword"
+            label="Confirm Password"
+            type="password"
+            required
+            minLength={6}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Re-enter your password"
+          />
 
           <Button type="submit" variant="primary" className="w-full" disabled={loading}>
             {loading ? 'Creating account...' : 'Create Account'}

@@ -46,6 +46,7 @@ export const mockServices = [
     name: 'General Consultation',
     prefix: 'GC',
     avg_service_minutes: 10,
+    waiting_count: 2,
     is_active: true,
   },
   {
@@ -54,6 +55,7 @@ export const mockServices = [
     name: 'Pharmacy Pickup',
     prefix: 'PH',
     avg_service_minutes: 5,
+    waiting_count: 0,
     is_active: true,
   },
   {
@@ -62,6 +64,7 @@ export const mockServices = [
     name: 'Account Opening',
     prefix: 'AO',
     avg_service_minutes: 12,
+    waiting_count: 0,
     is_active: true,
   },
 ];
@@ -71,17 +74,39 @@ export const mockCounters = [
   { id: 2, organisation_id: 1, service_id: 102, name: 'Counter 2', is_active: true },
 ];
 
+export const mockStaffMembers = [
+  {
+    id: 2,
+    full_name: 'Brian Ochieng',
+    name: 'Brian Ochieng',
+    email: 'staff@queueless.test',
+    role: 'STAFF',
+    organisation_id: 1,
+    counter_id: 1,
+  },
+  {
+    id: 3,
+    full_name: 'Grace Muthoni',
+    name: 'Grace Muthoni',
+    email: 'admin@queueless.test',
+    role: 'ADMIN',
+    organisation_id: 1,
+    counter_id: 2,
+  },
+];
+
 export const mockTickets = [
   {
     id: 1001,
     ticket_number: 'GC-001',
     service_id: 101,
     service_name: 'General Consultation',
-    user_id: 1,
+    user_id: 5,
     status: 'WAITING',
     position: 1,
-    estimated_wait_minutes: 10,
+    estimated_wait_minutes: 0,
     counter_id: null,
+    created_at: '2026-12-16T08:00:00Z',
   },
   {
     id: 1002,
@@ -91,8 +116,21 @@ export const mockTickets = [
     user_id: 4,
     status: 'WAITING',
     position: 2,
-    estimated_wait_minutes: 20,
+    estimated_wait_minutes: 10,
     counter_id: null,
+    created_at: '2026-12-16T08:05:00Z',
+  },
+  {
+    id: 1003,
+    ticket_number: 'PH-001',
+    service_id: 102,
+    service_name: 'Pharmacy Pickup',
+    user_id: 1,
+    status: 'COMPLETED',
+    position: null,
+    estimated_wait_minutes: 0,
+    counter_id: 2,
+    created_at: '2026-12-16T07:30:00Z',
   },
 ];
 
@@ -103,5 +141,6 @@ export const mockAnalytics = {
   serving_count: 2,
   completed_count: 16,
   skipped_count: 1,
+  cancelled_count: 0,
   avg_wait_minutes: 11,
 };

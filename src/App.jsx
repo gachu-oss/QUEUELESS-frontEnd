@@ -6,6 +6,9 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Organisations from './pages/Organisations';
+import OrganisationServices from './pages/OrganisationServices';
+import TicketStatus from './pages/TicketStatus';
 
 function PlaceholderPage({ title }) {
   return (
@@ -27,7 +30,9 @@ function AppContent() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/organisations" element={<PlaceholderPage title="Organisations" />} />
+          <Route path="/organisations" element={<Organisations />} />
+          <Route path="/organisations/:orgId" element={<OrganisationServices />} />
+          <Route path="/tickets/:ticketId" element={<TicketStatus />} />
           <Route
             path="/staff/dashboard"
             element={

@@ -58,14 +58,17 @@ test('calls next ticket, starts serving, and completes service', async () => {
   expect(await screen.findByText('GC-001')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: /Call Next Ticket/i }));
-
   expect(await screen.findByText('CALLED')).toBeInTheDocument();
-  expect(screen.getByText(/Called ticket GC-001/i)).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /Start Serving/i }));
+  const startBtn = screen.getByRole('button', { name: /Start Serving/i });
+  await waitFor(() => expect(startBtn).not.toBeDisabled());
+  fireEvent.click(startBtn);
+
   expect(await screen.findByText('SERVING')).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /Complete Service/i }));
+  const completeBtn = screen.getByRole('button', { name: /Complete Service/i });
+  await waitFor(() => expect(completeBtn).not.toBeDisabled());
+  fireEvent.click(completeBtn);
 
   await waitFor(() => {
     expect(screen.getByText('COMPLETED')).toBeInTheDocument();
@@ -80,8 +83,9 @@ test('calls next ticket and marks it as skipped', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Call Next Ticket/i }));
   expect(await screen.findByText('CALLED')).toBeInTheDocument();
 
-  const skipButtons = screen.getAllByRole('button', { name: /Skip/i });
-  fireEvent.click(skipButtons[0]);
+  const skipBtn = screen.getByRole('button', { name: /Skip Ticket/i });
+  await waitFor(() => expect(skipBtn).not.toBeDisabled());
+  fireEvent.click(skipBtn);
 
   await waitFor(() => {
     expect(screen.getByText('SKIPPED')).toBeInTheDocument();

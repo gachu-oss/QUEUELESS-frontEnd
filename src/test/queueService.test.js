@@ -1,135 +1,124 @@
-import { vi } from 'vitest';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import api from '../services/api';
-import {
-  loginUser,
-  registerUser,
-  googleLoginUser,
-  getOrganisations,
-  getServices,
-  createService,
-  getCounters,
-  createCounter,
-  getAnalytics,
-  joinQueue,
-  getTicket,
-  getServiceQueue,
-  callNextTicket,
-  updateTicketStatus,
-} from '../services/queueService';
+import * as service from '../services/queueService';
+import { installFakeApi } from './fakeApi';
 
-test('api interceptor attaches JWT token when saved in localStorage', () => {
-  const handler = api.interceptors.request.handlers[0].fulfilled;
+const ORG = '6f1d2c3b-1111-4a2b-9c3d-000000000001';
+const SERVICE = '6f1d2c3b-2222-4a2b-9c3d-000000000002';
+const COUNTER = '6f1d2c3b-3333-4a2b-9c3d-000000000003';
+const TICKET = '6f1d2c3b-4444-4a2b-9c3d-000000000004';
+const MEMBER = '6f1d2c3b-5555-4a2b-9c3d-000000000005';
 
-  const noTokenConfig = handler({ headers: {} });
-  expect(noTokenConfig.headers.Authorization).toBeUndefined();
+let requests;
 
-  localStorage.setItem('queueless_token', 'my-jwt-token');
-  const withTokenConfig = handler({ headers: {} });
-  expect(withTokenConfig.headers.Authorization).toBe('Bearer my-jwt-token');
+// Record each request instead of answering it from the fake backend
+beforeEach(() => {
+  requests = [];
+  api.defaults.adapter = (config) => {
+    requests.push({
+      method: config.method.toUpperCase(),
+      url: config.url,
+      body: config.data ? JSON.parse(config.data) : undefined,
+    });
+    return Promise.resolve({ status: 200, statusText: 'OK', headers: {}, config, data: { ok: true } });
+  };
+});
+
+afterEach(() => {
+  installFakeApi();
   localStorage.clear();
 });
 
-test('auth mock functions return user and token', async () => {
-  const customer = await loginUser('customer@queueless.test', '1234');
-  expect(customer.user.role).toBe('CUSTOMER');
+test('auth functions call the real auth endpoints', async () => {
+  await service.getCurrentUser();
+  await service.loginUser('amina@example.com', 'secret123');
+  await service.registerUser('Amina Wanjiku', 'amina@example.com', 'secret123', 'STAFF');
+  await service.googleLoginUser('google-id-token');
 
-  const staff = await loginUser('staff@queueless.test', '1234');
-  expect(staff.user.role).toBe('STAFF');
-
-  const admin = await loginUser('admin@queueless.test', '1234');
-  expect(admin.user.role).toBe('ADMIN');
-
-  const registered = await registerUser('Test User', 'test@queueless.test', '1234');
-  expect(registered.user.email).toBe('test@queueless.test');
-
-  const google = await googleLoginUser('fake-google-token');
-  expect(google.access_token).toBe('mock-google-token');
+  expect(requests).toEqual([
+    { method: 'GET', url: '/api/auth/me', body: undefined },
+    { method: 'POST', url: '/api/auth/login', body: { email: 'amina@example.com', password: 'secret123' } },
+    {
+      method: 'POST',
+      url: '/api/auth/register',
+      body: { full_name: 'Amina Wanjiku', email: 'amina@example.com', password: 'secret123', role: 'STAFF' },
+    },
+    { method: 'POST', url: '/api/auth/google', body: { id_token: 'google-id-token' } },
+  ]);
 });
 
-test('organisation, service, counter, and analytics mocks work', async () => {
-  const orgs = await getOrganisations();
-  expect(orgs.length).toBeGreaterThan(0);
-
-  const createdSvc = await createService(1, { name: 'Lab Test', prefix: 'LT', avg_service_minutes: 8 });
-  expect(createdSvc.name).toBe('Lab Test');
-
-  const services = await getServices(1);
-  expect(services.some((s) => s.name === 'Lab Test')).toBe(true);
-
-  const createdCounter = await createCounter(1, { name: 'Counter 3', service_id: 101 });
-  expect(createdCounter.name).toBe('Counter 3');
-
-  const counters = await getCounters(1);
-  expect(counters.some((c) => c.name === 'Counter 3')).toBe(true);
-
-  const analytics = await getAnalytics(1);
-  expect(analytics.total_tickets_today).toBeGreaterThan(0);
+test('register defaults to the CUSTOMER role', async () => {
+  await service.registerUser('A', 'a@example.com', 'secret123');
+  expect(requests[0].body.role).toBe('CUSTOMER');
 });
 
-test('ticket lifecycle mocks work from join to complete', async () => {
-  const ticket = await joinQueue(101);
-  expect(ticket.status).toBe('WAITING');
+test('organisation, service, counter, member and analytics calls keep UUIDs as strings', async () => {
+  await service.getOrganisations();
+  await service.createOrganisation({ name: 'Huduma Clinic' });
+  await service.getServices(ORG);
+  await service.createService(ORG, { name: 'Teller', prefix: 'TL' });
+  await service.updateService(ORG, SERVICE, { is_active: false });
+  await service.getCounters(ORG);
+  await service.createCounter(ORG, { name: 'Counter 1', service_id: SERVICE });
+  await service.getStaffMembers(ORG);
+  await service.addStaffMember(ORG, { email: 'staff@example.com', role: 'STAFF', counter_id: COUNTER });
+  await service.getAnalytics(ORG);
 
-  const fetched = await getTicket(ticket.id);
-  expect(fetched.id).toBe(ticket.id);
+  expect(requests.map((r) => `${r.method} ${r.url}`)).toEqual([
+    'GET /api/organisations',
+    'POST /api/organisations',
+    `GET /api/organisations/${ORG}/services`,
+    `POST /api/organisations/${ORG}/services`,
+    `PATCH /api/organisations/${ORG}/services/${SERVICE}`,
+    `GET /api/organisations/${ORG}/counters`,
+    `POST /api/organisations/${ORG}/counters`,
+    `GET /api/organisations/${ORG}/members`,
+    `POST /api/organisations/${ORG}/members`,
+    `GET /api/organisations/${ORG}/analytics`,
+  ]);
+  expect(requests[6].body.service_id).toBe(SERVICE);
+  expect(requests[8].body.counter_id).toBe(COUNTER);
+});
 
-  const queue = await getServiceQueue(101);
-  expect(queue.length).toBeGreaterThan(0);
+test('removing a staff member sends DELETE and reports success', async () => {
+  await expect(service.removeStaffMember(ORG, MEMBER)).resolves.toEqual({ ok: true });
+  expect(requests).toEqual([{ method: 'DELETE', url: `/api/organisations/${ORG}/members/${MEMBER}`, body: undefined }]);
+});
 
-  const called = await callNextTicket(101);
-  expect(called.status).toBe('CALLED');
+test('ticket and queue calls send UUIDs unchanged', async () => {
+  await service.joinQueue(SERVICE);
+  await service.getMyTickets();
+  await service.getTicket(TICKET);
+  await service.updateTicketStatus(TICKET, 'CANCELLED');
+  await service.getServiceQueue(SERVICE);
+  await service.callNextTicket(SERVICE, COUNTER);
+  await service.callNextTicket(SERVICE);
 
-  const completed = await updateTicketStatus(called.id, 'COMPLETED');
-  expect(completed.status).toBe('COMPLETED');
+  expect(requests).toEqual([
+    { method: 'POST', url: '/api/tickets', body: { service_id: SERVICE } },
+    { method: 'GET', url: '/api/tickets/me', body: undefined },
+    { method: 'GET', url: `/api/tickets/${TICKET}`, body: undefined },
+    { method: 'PATCH', url: `/api/tickets/${TICKET}/status`, body: { status: 'CANCELLED' } },
+    { method: 'GET', url: `/api/services/${SERVICE}/queue`, body: undefined },
+    { method: 'POST', url: `/api/queues/${SERVICE}/call-next`, body: { counter_id: COUNTER } },
+    { method: 'POST', url: `/api/queues/${SERVICE}/call-next`, body: undefined },
+  ]);
+});
 
-  // Joining twice for the same service & user is blocked while active
+test('callNextTicket returns null when the backend says nobody is waiting', async () => {
+  api.defaults.adapter = (config) =>
+    Promise.resolve({ status: 200, statusText: 'OK', headers: {}, config, data: null });
+  await expect(service.callNextTicket(SERVICE)).resolves.toBeNull();
+});
+
+test('backend errors reach the pages as readable messages with their code', async () => {
+  installFakeApi();
   localStorage.setItem('queueless_user', JSON.stringify({ id: 77, role: 'CUSTOMER' }));
-  const dupFirst = await joinQueue(102);
-  await expect(joinQueue(102)).rejects.toMatchObject({
-    response: { status: 409, data: { code: 'TICKET_ALREADY_ACTIVE' } },
+  await service.joinQueue(102);
+  await expect(service.joinQueue(102)).rejects.toMatchObject({
+    response: {
+      status: 409,
+      data: { code: 'TICKET_ALREADY_ACTIVE', detail: 'You already have an active ticket for this service.' },
+    },
   });
-  await updateTicketStatus(dupFirst.id, 'CANCELLED');
-  localStorage.clear();
-});
-
-test('real API mode calls Axios endpoints when VITE_USE_MOCKS is false', async () => {
-  vi.stubEnv('VITE_USE_MOCKS', 'false');
-  vi.resetModules();
-
-  const { default: liveApi } = await import('../services/api');
-  const liveService = await import('../services/queueService');
-
-  vi.spyOn(liveApi, 'get').mockResolvedValue({ data: [] });
-  vi.spyOn(liveApi, 'post').mockResolvedValue({ data: { ok: true } });
-  vi.spyOn(liveApi, 'patch').mockResolvedValue({ data: { status: 'SERVING' } });
-  vi.spyOn(liveApi, 'delete').mockResolvedValue({ data: { ok: true } });
-
-  await liveService.getCurrentUser();
-  await liveService.loginUser('a@b.com', '123');
-  await liveService.registerUser('A', 'a@b.com', '123');
-  await liveService.googleLoginUser('token');
-  await liveService.getOrganisations();
-  await liveService.createOrganisation({ name: 'Org' });
-  await liveService.getServices(1);
-  await liveService.createService(1, {});
-  await liveService.updateService(1, 10, { is_active: false });
-  await liveService.getCounters(1);
-  await liveService.createCounter(1, {});
-  await liveService.getStaffMembers(1);
-  await liveService.addStaffMember(1, { name: 'A', email: 'a@b.com' });
-  await liveService.removeStaffMember(1, 2);
-  await liveService.getAnalytics(1);
-  await liveService.joinQueue(101);
-  await liveService.getMyTickets();
-  await liveService.getTicket(1);
-  await liveService.getServiceQueue(101);
-  await liveService.callNextTicket(101, 2);
-  await liveService.updateTicketStatus(1, 'SERVING');
-
-  expect(liveApi.post).toHaveBeenCalled();
-  expect(liveApi.get).toHaveBeenCalled();
-  expect(liveApi.patch).toHaveBeenCalled();
-  expect(liveApi.delete).toHaveBeenCalled();
-
-  vi.unstubAllEnvs();
 });

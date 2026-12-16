@@ -56,7 +56,6 @@ This repository contains the **React + Vite** frontend.
    | :--- | :--- | :--- |
    | `VITE_API_URL` | FastAPI backend host (no `/api` suffix, no trailing slash) | `http://localhost:8000` |
    | `VITE_GOOGLE_CLIENT_ID` | Google OAuth 2.0 Web Client ID from Google Cloud Console | `123456.apps.googleusercontent.com` |
-   | `VITE_USE_MOCKS` | Set to `true` to run against built-in mock data without a backend; `false` for the real API | `false` |
 
    > Never commit `.env` or `.env.local`. Only `.env.example` is tracked in Git.
 
@@ -74,7 +73,7 @@ This repository contains the **React + Vite** frontend.
 | `npm run build` | Build production bundle into `dist/` |
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run Oxlint across `src/` |
-| `npm test` | Run Vitest suite once (always uses mock mode) |
+| `npm test` | Run Vitest suite once (uses an in-memory fake API, no backend needed) |
 | `npm run test:coverage` | Run tests and enforce the **75%** coverage threshold (lines, functions, branches, statements) |
 
 ## Routes
@@ -97,9 +96,9 @@ This repository contains the **React + Vite** frontend.
 | `/admin/staff` | Admin | Add & remove staff members |
 | `/admin/analytics` | Admin | Queue counts, completion/skip rates & avg wait |
 
-## Expected Backend Endpoints
+## Backend Endpoints
 
-When `VITE_USE_MOCKS=false`, the frontend calls:
+All data comes from the QueueLess FastAPI backend and its Supabase database; there is no mock data. Start the backend (`uvicorn app.main:app --reload`) before running the frontend. IDs are UUID strings. The frontend calls:
 
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `GET /api/auth/me`
 - `GET /api/organisations`, `POST /api/organisations`
@@ -117,7 +116,7 @@ When `VITE_USE_MOCKS=false`, the frontend calls:
 ## Deployment (Vercel)
 
 1. Import this repository in Vercel (`vercel.json` is already configured with SPA rewrites).
-2. Add production environment variables (`VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`, `VITE_USE_MOCKS=false`).
+2. Add production environment variables (`VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`).
 3. Add the production Vercel domain to both the backend `CORS` allowed origins and Google Cloud Console authorised JavaScript origins.
 4. Ensure GitHub Actions CI passes on pull requests before merging to `main`.
 

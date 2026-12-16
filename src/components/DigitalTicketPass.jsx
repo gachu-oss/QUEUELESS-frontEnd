@@ -82,7 +82,7 @@ export default function DigitalTicketPass({
         <div className="bg-gray-50 rounded-xl p-3">
           <p className="text-xs text-gray-500">Counter</p>
           <p className="text-lg font-extrabold text-brand-charcoal mt-0.5">
-            {counterName || (ticket.counter_id ? `Desk ${ticket.counter_id}` : 'Pending')}
+            {counterName || ticket.counter_name || (ticket.counter_id ? 'Assigned' : 'Pending')}
           </p>
         </div>
       </div>

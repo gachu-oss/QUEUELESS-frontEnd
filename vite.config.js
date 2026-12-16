@@ -8,8 +8,6 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test/setup.js',
-    // Tests always use mock data, whatever the local .env says
-    env: { VITE_USE_MOCKS: 'true' },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],

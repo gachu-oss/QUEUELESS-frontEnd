@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
-import { getGoogleClientId, shouldUseMocks } from '../services/api';
+import { getGoogleClientId } from '../services/api';
 import { loginUser, googleLoginUser } from '../services/queueService';
 import Card from '../components/Card';
 import Button from '../components/Button';
@@ -19,8 +19,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const useMocks = shouldUseMocks();
-  const showGoogleLogin = useMocks || Boolean(getGoogleClientId());
+  const showGoogleLogin = Boolean(getGoogleClientId());
 
   function redirectAfterAuth(role) {
     const returnTo = location.state?.from;
@@ -109,15 +108,6 @@ export default function Login() {
               />
             </div>
           </>
-        )}
-
-        {useMocks && (
-          <div className="mt-4 p-3 bg-brand-mint rounded-lg text-xs text-brand-green">
-            <p className="font-semibold mb-1">Mock Demo Emails (any password):</p>
-            <p>Customer: customer@queueless.test</p>
-            <p>Staff: staff@queueless.test</p>
-            <p>Admin: admin@queueless.test</p>
-          </div>
         )}
 
         <p className="text-sm text-center text-gray-600 mt-4">

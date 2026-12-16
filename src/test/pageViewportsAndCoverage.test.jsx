@@ -152,10 +152,10 @@ describe('Multi-viewport rendering across mobile (375px), tablet (768px), and de
   });
 });
 
-describe('queueService full branch coverage', () => {
+describe('queueService against the fake backend', () => {
   test('covers Google auth, role login, registration, services, counters, and analytics', async () => {
     const googleRes = await googleLoginUser('google-id-token');
-    expect(googleRes.access_token).toBe('mock-google-token');
+    expect(googleRes.access_token).toBe('test-google-token');
 
     const adminRes = await loginUser('admin@huduma.co.ke', 'pass123');
     expect(adminRes.user.role).toBe('ADMIN');
@@ -189,7 +189,7 @@ describe('queueService full branch coverage', () => {
     expect(analytics).toBeDefined();
   });
 
-  test('covers empty queue call-next, counter assignment, missing ticket update, and fallback lookup', async () => {
+  test('covers empty queue call-next, counter assignment, and missing tickets', async () => {
     const isolatedService = await createService(1, {
       name: 'Dedicated Desk',
       prefix: 'DD',
@@ -214,7 +214,11 @@ describe('queueService full branch coverage', () => {
     );
     expect(completedTicket.status).toBe('COMPLETED');
 
-    expect(await updateTicketStatus(987654321, 'CANCELLED')).toBeNull();
-    expect(await getTicket(987654321)).toBeNull();
+    await expect(updateTicketStatus('no-such-ticket', 'CANCELLED')).rejects.toMatchObject({
+      response: { status: 404, data: { code: 'TICKET_NOT_FOUND' } },
+    });
+    await expect(getTicket('no-such-ticket')).rejects.toMatchObject({
+      response: { status: 404 },
+    });
   });
 });

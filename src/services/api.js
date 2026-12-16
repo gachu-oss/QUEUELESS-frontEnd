@@ -1,16 +1,10 @@
 import axios from 'axios';
 
-const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+// FastAPI backend host; defaults to the local backend started with `uvicorn app.main:app --reload`
+const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
 export const UNAUTHORIZED_EVENT = 'queueless:unauthorized';
 
 const AUTH_EXEMPT_PATHS = ['/auth/login', '/auth/register', '/auth/google'];
-
-export function shouldUseMocks(env = import.meta.env) {
-  if (env.VITE_USE_MOCKS === 'true') return true;
-  if (env.VITE_USE_MOCKS === 'false') return false;
-  if (env.MODE === 'test') return true;
-  return !env.VITE_API_URL;
-}
 
 export function getGoogleClientId(env = import.meta.env) {
   const value = (env.VITE_GOOGLE_CLIENT_ID || '').trim();

@@ -90,7 +90,8 @@ describe('DigitalTicketPass', () => {
           ticket_number: 'LB-009',
           service_name: 'Laboratory',
           status: 'COMPLETED',
-          counter_id: 2,
+          counter_id: 'c2b7e7d0-0000-4000-8000-000000000002',
+          counter_name: 'Desk 2',
         }}
       />
     );

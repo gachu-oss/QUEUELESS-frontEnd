@@ -8,9 +8,12 @@ import Loading from '../components/Loading';
 import ErrorBanner from '../components/ErrorBanner';
 
 const FINISHED = ['COMPLETED', 'CANCELLED', 'SKIPPED'];
+const POLL_INTERVAL_MS = 5000;
 
 export default function TicketStatus() {
-  const { ticketId } = useParams();
+  const { id, ticketId } = useParams();
+  const resolvedTicketId = id || ticketId;
+
   const [ticket, setTicket] = useState(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -18,7 +21,7 @@ export default function TicketStatus() {
 
   const fetchTicket = useCallback(async () => {
     try {
-      const data = await getTicket(ticketId);
+      const data = await getTicket(resolvedTicketId);
       setTicket(data);
       setError('');
     } catch (err) {
@@ -26,17 +29,50 @@ export default function TicketStatus() {
     } finally {
       setLoading(false);
     }
-  }, [ticketId]);
+  }, [resolvedTicketId]);
 
   const isFinished = FINISHED.includes(ticket?.status);
 
-  // Poll every 5 seconds, and stop once the ticket is completed, cancelled or skipped
+  // Poll every 5 seconds while visible; pause when tab is hidden or ticket is finished
   useEffect(() => {
     if (isFinished) return undefined;
-    fetchTicket();
-    const intervalId = setInterval(fetchTicket, 5000);
-    return () => clearInterval(intervalId);
-  }, [fetchTicket, isFinished]);
+
+    let active = true;
+    const load = async () => {
+      try {
+        const data = await getTicket(resolvedTicketId);
+        if (!active) return;
+        setTicket(data);
+        setError('');
+      } catch (err) {
+        if (!active) return;
+        setError(err.response?.data?.detail || 'Failed to load ticket details.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    load();
+
+    const intervalId = setInterval(() => {
+      if (document.visibilityState !== 'hidden') {
+        load();
+      }
+    }, POLL_INTERVAL_MS);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        load();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [resolvedTicketId, isFinished]);
 
   async function handleCancel() {
     setUpdating(true);
@@ -55,7 +91,7 @@ export default function TicketStatus() {
 
   if (!ticket) {
     return (
-      <div className="max-w-lg mx-auto px-4 py-12 text-center">
+      <div className="max-w-lg mx-auto px-4 py-12 text-center space-y-4">
         <ErrorBanner message={error || 'Ticket not found.'} />
         <Link to="/organisations" className="text-sm font-semibold text-brand-green underline">
           Return to Organisations
@@ -64,7 +100,7 @@ export default function TicketStatus() {
     );
   }
 
-  const isActive = ticket.status === 'WAITING' || ticket.status === 'CALLED';
+  const canCancel = ticket.status === 'WAITING';
   const progressWidth =
     ticket.status === 'COMPLETED'
       ? 'w-full'
@@ -78,12 +114,20 @@ export default function TicketStatus() {
 
   return (
     <div className="max-w-xl mx-auto px-4 py-10">
-      <Link
-        to="/organisations"
-        className="inline-block text-xs font-semibold text-brand-green hover:underline mb-4"
-      >
-        ← Browse Organisations
-      </Link>
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <Link
+          to="/organisations"
+          className="inline-block text-xs font-semibold text-brand-green hover:underline"
+        >
+          ← Browse Organisations
+        </Link>
+        <Link
+          to="/customer/my-tickets"
+          className="inline-block text-xs font-semibold text-brand-green hover:underline"
+        >
+          My Tickets
+        </Link>
+      </div>
 
       <ErrorBanner message={error} />
 
@@ -144,11 +188,15 @@ export default function TicketStatus() {
           </div>
         </div>
 
+        <p className="text-xs text-gray-500 text-center mt-3">
+          Estimated wait time is approximate and may change.
+        </p>
+
         <div className="mt-6 flex flex-col sm:flex-row gap-3">
           <Button variant="secondary" className="flex-1" onClick={fetchTicket}>
             Refresh Status
           </Button>
-          {isActive && (
+          {canCancel && (
             <Button
               variant="danger"
               className="flex-1"

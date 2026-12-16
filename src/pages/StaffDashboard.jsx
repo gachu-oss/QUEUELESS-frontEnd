@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   getOrganisations,
@@ -14,23 +15,31 @@ import Button from '../components/Button';
 import Loading from '../components/Loading';
 import ErrorBanner from '../components/ErrorBanner';
 
+const POLL_INTERVAL_MS = 10000;
+
 export default function StaffDashboard() {
   const { user } = useAuth();
-  const orgId = user?.organisation_id || 1;
+  const { serviceId: routeServiceId } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const orgId = user?.organisation_id ?? null;
 
   const [organisation, setOrganisation] = useState(null);
   const [services, setServices] = useState([]);
   const [counters, setCounters] = useState([]);
-  const [selectedServiceId, setSelectedServiceId] = useState('');
+  const [selectedServiceId, setSelectedServiceId] = useState(routeServiceId || '');
   const [selectedCounterId, setSelectedCounterId] = useState('');
   const [queue, setQueue] = useState([]);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(orgId));
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
+    if (!orgId) return undefined;
+
+    let active = true;
     async function loadInitialData() {
       try {
         const [allOrgs, orgServices, orgCounters] = await Promise.all([
@@ -39,53 +48,115 @@ export default function StaffDashboard() {
           getCounters(orgId),
         ]);
 
+        if (!active) return;
         const matchedOrg = allOrgs.find((item) => item.id === Number(orgId));
         setOrganisation(matchedOrg || null);
         setServices(orgServices);
         setCounters(orgCounters);
 
-        if (orgCounters.length > 0) {
+        const initialService =
+          orgServices.find((s) => String(s.id) === String(routeServiceId)) ||
+          orgServices[0];
+
+        if (initialService) {
+          const firstServiceId = String(initialService.id);
+          setSelectedServiceId(firstServiceId);
+          const matchingCounter =
+            orgCounters.find((c) => String(c.service_id) === firstServiceId) ||
+            orgCounters[0];
+          if (matchingCounter) {
+            setSelectedCounterId(String(matchingCounter.id));
+          }
+          const initialTickets = await getServiceQueue(firstServiceId);
+          if (active) setQueue(initialTickets);
+        } else if (orgCounters.length > 0) {
           setSelectedCounterId(String(orgCounters[0].id));
         }
-
-        if (orgServices.length > 0) {
-          const firstServiceId = String(orgServices[0].id);
-          setSelectedServiceId(firstServiceId);
-          const initialTickets = await getServiceQueue(firstServiceId);
-          setQueue(initialTickets);
-        }
       } catch (err) {
-        setError(err.response?.data?.detail || 'Failed to load staff workspace.');
+        if (active) {
+          setError(err.response?.data?.detail || 'Failed to load staff workspace.');
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
     loadInitialData();
-  }, [orgId]);
+    return () => {
+      active = false;
+    };
+  }, [orgId, routeServiceId]);
 
-  async function refreshQueue(serviceId = selectedServiceId) {
-    if (!serviceId) return;
-    try {
-      const tickets = await getServiceQueue(serviceId);
-      setQueue(tickets);
-      setError('');
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to refresh queue.');
-    }
-  }
+  const refreshQueue = useCallback(
+    async (serviceId = selectedServiceId) => {
+      if (!serviceId) return;
+      try {
+        const tickets = await getServiceQueue(serviceId);
+        setQueue(tickets);
+        setError('');
+      } catch (err) {
+        setError(err.response?.data?.detail || 'Failed to refresh queue.');
+      }
+    },
+    [selectedServiceId]
+  );
 
+  // Poll every 10 seconds while tab is visible so newly joined tickets appear automatically
   useEffect(() => {
-    if (!selectedServiceId) return;
-    refreshQueue(selectedServiceId);
+    if (!selectedServiceId || loading) return undefined;
+
+    let active = true;
+    const poll = async () => {
+      try {
+        const tickets = await getServiceQueue(selectedServiceId);
+        if (active) {
+          setQueue(tickets);
+          setError('');
+        }
+      } catch (err) {
+        if (active) {
+          setError(err.response?.data?.detail || 'Failed to refresh queue.');
+        }
+      }
+    };
+
+    const intervalId = setInterval(() => {
+      if (document.visibilityState !== 'hidden') {
+        poll();
+      }
+    }, POLL_INTERVAL_MS);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        poll();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [selectedServiceId, loading]);
+
+  async function handleServiceChange(nextServiceId) {
+    setNotice('');
+    setSelectedServiceId(nextServiceId);
 
     const matchingCounter = counters.find(
-      (c) => String(c.service_id) === String(selectedServiceId)
+      (c) => String(c.service_id) === String(nextServiceId)
     );
     if (matchingCounter) {
       setSelectedCounterId(String(matchingCounter.id));
     }
-  }, [selectedServiceId, counters]);
+
+    if (location.pathname.startsWith('/staff/')) {
+      navigate(`/staff/queues/${nextServiceId}`, { replace: true });
+    }
+
+    await refreshQueue(nextServiceId);
+  }
 
   async function handleCallNext() {
     if (!selectedServiceId) return;
@@ -94,7 +165,10 @@ export default function StaffDashboard() {
     setNotice('');
 
     try {
-      const next = await callNextTicket(selectedServiceId);
+      const next = await callNextTicket(
+        selectedServiceId,
+        selectedCounterId || undefined
+      );
       if (!next) {
         setNotice('No waiting tickets in this queue right now.');
       } else {
@@ -126,14 +200,50 @@ export default function StaffDashboard() {
     }
   }
 
+  if (!orgId) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-12 text-center">
+        <Card className="p-8 space-y-3">
+          <h1 className="text-2xl font-extrabold text-brand-green">
+            No Organisation Assigned
+          </h1>
+          <p className="text-sm text-gray-600">
+            Your staff account is not linked to an organisation yet. Ask an organisation
+            administrator to add you to a branch.
+          </p>
+          {user?.role === 'ADMIN' && (
+            <Link
+              to="/admin/dashboard"
+              className="inline-block bg-brand-green text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition"
+            >
+              Go to Admin Dashboard
+            </Link>
+          )}
+        </Card>
+      </div>
+    );
+  }
+
   if (loading) return <Loading />;
 
-  const activeTicket = queue.find(
+  const activeTickets = queue.filter(
     (t) => t.status === 'CALLED' || t.status === 'SERVING'
   );
+  // Prefer the ticket assigned to the selected counter (or unassigned) for multi-counter desks
+  const activeTicket =
+    activeTickets.find(
+      (t) =>
+        selectedCounterId && String(t.counter_id) === String(selectedCounterId)
+    ) ||
+    activeTickets.find((t) => t.counter_id == null) ||
+    null;
+
   const waitingTickets = queue.filter((t) => t.status === 'WAITING');
   const finishedTickets = queue.filter(
-    (t) => t.status === 'COMPLETED' || t.status === 'SKIPPED'
+    (t) =>
+      t.status === 'COMPLETED' ||
+      t.status === 'SKIPPED' ||
+      t.status === 'CANCELLED'
   );
   const activeCounter = counters.find(
     (c) => String(c.id) === String(selectedCounterId)
@@ -150,7 +260,7 @@ export default function StaffDashboard() {
             {organisation ? organisation.name : 'Staff Queue Dashboard'}
           </h1>
           <p className="text-sm text-white/80 mt-1">
-            Signed in as {user?.full_name || 'Counter Staff'}
+            Signed in as {user?.full_name || user?.name || 'Counter Staff'}
           </p>
         </div>
 
@@ -164,7 +274,7 @@ export default function StaffDashboard() {
           <div className="bg-white/10 rounded-xl px-4 py-3">
             <p className="text-xs text-white/75">Active</p>
             <p className="text-2xl font-extrabold text-white mt-0.5">
-              {activeTicket ? 1 : 0}
+              {activeTickets.length}
             </p>
           </div>
           <div className="bg-white/10 rounded-xl px-4 py-3">
@@ -188,10 +298,7 @@ export default function StaffDashboard() {
             <select
               id="serviceSelect"
               value={selectedServiceId}
-              onChange={(e) => {
-                setNotice('');
-                setSelectedServiceId(e.target.value);
-              }}
+              onChange={(e) => handleServiceChange(e.target.value)}
               className="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-brand-green"
             >
               {services.map((service) => (
@@ -223,7 +330,7 @@ export default function StaffDashboard() {
             </select>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-1">
             <Button
               variant="secondary"
               className="w-full"
@@ -231,6 +338,9 @@ export default function StaffDashboard() {
             >
               Refresh Queue
             </Button>
+            <p className="text-[11px] text-gray-400 text-center">
+              Auto-refreshes every 10s
+            </p>
           </div>
         </div>
       </Card>
@@ -316,24 +426,14 @@ export default function StaffDashboard() {
               )}
 
               {activeTicket?.status === 'SERVING' && (
-                <>
-                  <Button
-                    variant="primary"
-                    className="w-full"
-                    disabled={actionLoading}
-                    onClick={() => handleStatusChange(activeTicket.id, 'COMPLETED')}
-                  >
-                    Complete Service
-                  </Button>
-                  <Button
-                    variant="danger"
-                    className="w-full"
-                    disabled={actionLoading}
-                    onClick={() => handleStatusChange(activeTicket.id, 'SKIPPED')}
-                  >
-                    Skip Ticket
-                  </Button>
-                </>
+                <Button
+                  variant="primary"
+                  className="w-full"
+                  disabled={actionLoading}
+                  onClick={() => handleStatusChange(activeTicket.id, 'COMPLETED')}
+                >
+                  Complete Service
+                </Button>
               )}
             </div>
           </Card>

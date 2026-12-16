@@ -9,6 +9,7 @@ import Register from './pages/Register';
 import Organisations from './pages/Organisations';
 import OrganisationServices from './pages/OrganisationServices';
 import TicketStatus from './pages/TicketStatus';
+import StaffDashboard from './pages/StaffDashboard';
 
 function PlaceholderPage({ title }) {
   return (
@@ -37,7 +38,7 @@ function AppContent() {
             path="/staff/dashboard"
             element={
               <ProtectedRoute allowedRoles={['STAFF', 'ADMIN']}>
-                <PlaceholderPage title="Staff Queue Dashboard" />
+                <StaffDashboard />
               </ProtectedRoute>
             }
           />

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { registerUser } from '../services/queueService';
+import { useAuth } from '../context/AuthContext';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import ErrorBanner from '../components/ErrorBanner';
@@ -10,6 +10,7 @@ export default function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [role, setRole] = useState('CUSTOMER');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,15 +21,24 @@ export default function Register() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
-    setLoading(true);
 
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setLoading(true);
     try {
       const data = await registerUser(name, email, password, role);
       login(data.user, data.access_token);
 
-      if (data.user.role === 'ADMIN') navigate('/admin/dashboard');
-      else if (data.user.role === 'STAFF') navigate('/staff/dashboard');
-      else navigate('/organisations');
+      if (data.user.role === 'ADMIN') {
+        navigate('/admin/dashboard');
+      } else if (data.user.role === 'STAFF') {
+        navigate('/staff/dashboard');
+      } else {
+        navigate('/organisations');
+      }
     } catch (err) {
       setError(err.response?.data?.detail || 'Registration failed. Please try again.');
     } finally {
@@ -37,16 +47,18 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center p-4 bg-brand-mint/40">
+    <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
       <Card className="w-full max-w-md">
         <h1 className="text-2xl font-bold text-brand-green mb-1">Create Account</h1>
-        <p className="text-sm text-gray-600 mb-5">Join QueueLess in seconds.</p>
+        <p className="text-sm text-gray-600 mb-5">
+          Join QueueLess to book digital tickets and track queues live.
+        </p>
 
         <ErrorBanner message={error} />
 
-        <form onSubmit={handleSubmit} className="space-y-4 mt-3">
+        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <div>
-            <label htmlFor="name" className="block text-sm font-medium mb-1">
+            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
               Full Name
             </label>
             <input
@@ -55,43 +67,28 @@ export default function Register() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Amina Wanjiku"
+              placeholder="Jane Doe"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-green"
             />
           </div>
 
           <div>
-            <label htmlFor="reg-email" className="block text-sm font-medium mb-1">
+            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
               Email
             </label>
             <input
-              id="reg-email"
+              id="email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="amina@example.com"
+              placeholder="jane@example.com"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-green"
             />
           </div>
 
           <div>
-            <label htmlFor="reg-password" className="block text-sm font-medium mb-1">
-              Password
-            </label>
-            <input
-              id="reg-password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-green"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="role" className="block text-sm font-medium mb-1">
+            <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-1">
               Account Role
             </label>
             <select
@@ -101,20 +98,55 @@ export default function Register() {
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-brand-green"
             >
               <option value="CUSTOMER">Customer</option>
-              <option value="STAFF">Staff</option>
-              <option value="ADMIN">Admin</option>
+              <option value="STAFF">Counter Staff</option>
+              <option value="ADMIN">Organisation Admin</option>
             </select>
           </div>
 
-          <Button type="submit" disabled={loading} className="w-full">
+          <div>
+            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 6 characters"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-green"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="confirmPassword"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
+              Confirm Password
+            </label>
+            <input
+              id="confirmPassword"
+              type="password"
+              required
+              minLength={6}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Re-enter your password"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-green"
+            />
+          </div>
+
+          <Button type="submit" variant="primary" className="w-full" disabled={loading}>
             {loading ? 'Creating account...' : 'Create Account'}
           </Button>
         </form>
 
-        <p className="text-sm text-center text-gray-600 mt-4">
+        <p className="text-sm text-center text-gray-600 mt-5">
           Already have an account?{' '}
-          <Link to="/login" className="text-brand-green font-semibold hover:underline">
-            Sign in
+          <Link to="/login" className="font-semibold text-brand-green hover:underline">
+            Sign In
           </Link>
         </p>
       </Card>

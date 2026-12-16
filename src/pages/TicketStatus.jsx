@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getTicket, updateTicketStatus } from '../services/queueService';
 import Card from '../components/Card';
@@ -7,6 +7,8 @@ import Button from '../components/Button';
 import Loading from '../components/Loading';
 import ErrorBanner from '../components/ErrorBanner';
 
+const FINISHED = ['COMPLETED', 'CANCELLED', 'SKIPPED'];
+
 export default function TicketStatus() {
   const { ticketId } = useParams();
   const [ticket, setTicket] = useState(null);
@@ -14,7 +16,7 @@ export default function TicketStatus() {
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState('');
 
-  async function fetchTicket() {
+  const fetchTicket = useCallback(async () => {
     try {
       const data = await getTicket(ticketId);
       setTicket(data);
@@ -24,13 +26,17 @@ export default function TicketStatus() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [ticketId]);
 
+  const isFinished = FINISHED.includes(ticket?.status);
+
+  // Poll every 5 seconds, and stop once the ticket is completed, cancelled or skipped
   useEffect(() => {
+    if (isFinished) return undefined;
     fetchTicket();
     const intervalId = setInterval(fetchTicket, 5000);
     return () => clearInterval(intervalId);
-  }, [ticketId]);
+  }, [fetchTicket, isFinished]);
 
   async function handleCancel() {
     setUpdating(true);

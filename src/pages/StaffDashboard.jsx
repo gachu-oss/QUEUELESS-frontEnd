@@ -5,6 +5,7 @@ import {
   getOrganisations,
   getServices,
   getCounters,
+  isCounterActive,
   getServiceQueue,
   callNextTicket,
   updateTicketStatus,
@@ -52,7 +53,9 @@ export default function StaffDashboard() {
         const matchedOrg = allOrgs.find((item) => String(item.id) === String(orgId));
         setOrganisation(matchedOrg || null);
         setServices(orgServices);
-        setCounters(orgCounters);
+        // A turned-off counter can't call customers, so don't offer it
+        const activeCounters = orgCounters.filter(isCounterActive);
+        setCounters(activeCounters);
 
         const initialService =
           orgServices.find((s) => String(s.id) === String(routeServiceId)) ||
@@ -62,15 +65,15 @@ export default function StaffDashboard() {
           const firstServiceId = String(initialService.id);
           setSelectedServiceId(firstServiceId);
           const matchingCounter =
-            orgCounters.find((c) => String(c.service_id) === firstServiceId) ||
-            orgCounters[0];
+            activeCounters.find((c) => String(c.service_id) === firstServiceId) ||
+            activeCounters[0];
           if (matchingCounter) {
             setSelectedCounterId(String(matchingCounter.id));
           }
           const initialTickets = await getServiceQueue(firstServiceId);
           if (active) setQueue(initialTickets);
-        } else if (orgCounters.length > 0) {
-          setSelectedCounterId(String(orgCounters[0].id));
+        } else if (activeCounters.length > 0) {
+          setSelectedCounterId(String(activeCounters[0].id));
         }
       } catch (err) {
         if (active) {

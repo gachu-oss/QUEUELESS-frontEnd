@@ -15,8 +15,13 @@ export default function Navbar({ user, onLogout }) {
   return (
     <nav className="bg-brand-green text-white px-4 py-2 md:py-3 shadow">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
-        <Link to="/" className="inline-flex items-center min-h-11 text-xl font-bold tracking-tight">
-          QueueLess
+        <Link to="/" className="inline-flex items-center gap-2.5 min-h-11 text-xl font-bold tracking-tight">
+          <img
+            src="/logo-mark.png"
+            alt="QueueLess logo"
+            className="w-9 h-9 object-contain drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]"
+          />
+          <span>QueueLess</span>
         </Link>
 
         <button
@@ -29,41 +34,41 @@ export default function Navbar({ user, onLogout }) {
           {menuOpen ? 'Close' : 'Menu'}
         </button>
 
-        <div className="hidden md:flex items-center gap-5 text-sm">
-          <Link to="/organisations" className="hover:text-brand-amber">
+        <div className="hidden md:flex items-center gap-3.5 lg:gap-5 text-sm min-w-0">
+          <Link to="/organisations" className="hover:text-brand-amber whitespace-nowrap">
             Organisations
           </Link>
           {user?.role === 'CUSTOMER' && (
-            <Link to="/customer/dashboard" className="hover:text-brand-amber">
+            <Link to="/customer/dashboard" className="hover:text-brand-amber whitespace-nowrap">
               Dashboard
             </Link>
           )}
           {user && (
-            <Link to="/customer/my-tickets" className="hover:text-brand-amber">
+            <Link to="/customer/my-tickets" className="hover:text-brand-amber whitespace-nowrap">
               My Tickets
             </Link>
           )}
           {isStaffOrAdmin && (
-            <Link to="/staff/dashboard" className="hover:text-brand-amber">
+            <Link to="/staff/dashboard" className="hover:text-brand-amber whitespace-nowrap">
               Staff Queue
             </Link>
           )}
           {user?.role === 'ADMIN' && (
-            <Link to="/admin/dashboard" className="hover:text-brand-amber">
+            <Link to="/admin/dashboard" className="hover:text-brand-amber whitespace-nowrap">
               Admin
             </Link>
           )}
           {user ? (
-            <div className="flex items-center gap-3 pl-2 border-l border-white/20">
+            <div className="flex items-center gap-3 pl-2 lg:pl-3 border-l border-white/20 shrink-0">
               {displayName && (
-                <span className="text-xs text-white/80">
+                <span className="hidden lg:inline text-xs text-white/80 whitespace-nowrap">
                   {displayName} ({user.role})
                 </span>
               )}
               <button
                 type="button"
                 onClick={onLogout}
-                className="bg-brand-amber text-brand-charcoal px-3 py-1 rounded font-medium cursor-pointer"
+                className="bg-brand-amber text-brand-charcoal px-3 py-1 rounded font-medium cursor-pointer whitespace-nowrap"
               >
                 Logout
               </button>
@@ -71,7 +76,7 @@ export default function Navbar({ user, onLogout }) {
           ) : (
             <Link
               to="/login"
-              className="bg-brand-amber text-brand-charcoal px-3 py-1 rounded font-medium"
+              className="bg-brand-amber text-brand-charcoal px-3 py-1 rounded font-medium whitespace-nowrap"
             >
               Sign In
             </Link>

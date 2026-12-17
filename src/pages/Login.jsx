@@ -62,8 +62,15 @@ export default function Login() {
   return (
     <div className="min-h-[80vh] flex items-center justify-center p-4 bg-brand-mint/40">
       <Card className="w-full max-w-md">
-        <h1 className="text-2xl font-bold text-brand-green mb-1">Welcome Back</h1>
-        <p className="text-sm text-gray-600 mb-5">Sign in to manage or join a queue.</p>
+        <div className="flex justify-center mb-4">
+          <img
+            src="/logo.png"
+            alt="QueueLess"
+            className="h-20 w-auto object-contain"
+          />
+        </div>
+        <h1 className="text-2xl font-bold text-brand-green mb-1 text-center">Welcome Back</h1>
+        <p className="text-sm text-gray-600 mb-5 text-center">Sign in to manage or join a queue.</p>
 
         <ErrorBanner message={error} />
 

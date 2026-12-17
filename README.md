@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./public/logo.png" alt="QueueLess logo" width="180" />
+</p>
+
 # QueueLess — Frontend
 
 QueueLess turns crowded physical lines into live digital tickets for clinics, banks and service centres. Customers join a queue from their phone and track their place in real time, counter staff call the next visitor with one click, and organisation admins manage services, counters, staff and daily queue numbers.

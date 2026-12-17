@@ -16,11 +16,6 @@ import {
   addStaffMember,
   removeStaffMember,
 } from '../services/queueService';
-import Card from '../components/Card';
-import Button from '../components/Button';
-import Input from '../components/Input';
-import Loading from '../components/Loading';
-import ErrorBanner from '../components/ErrorBanner';
 
 const TABS = [
   { id: 'overview', label: 'Overview', path: '/admin/dashboard' },
@@ -33,6 +28,11 @@ const TABS = [
 const PATH_TO_TAB = Object.fromEntries(TABS.map((t) => [t.path, t.id]));
 const TAB_TO_PATH = Object.fromEntries(TABS.map((t) => [t.id, t.path]));
 const POLL_INTERVAL_MS = 15000;
+
+const FIELD_CLASS =
+  'w-full bg-white border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm text-brand-charcoal placeholder:text-gray-400 focus:outline-none focus:border-brand-green';
+const LABEL_CLASS = 'block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5';
+const OPTION_CLASS = 'bg-white text-brand-charcoal';
 
 export default function AdminDashboard({ initialTab = 'overview' }) {
   const { user, updateUser } = useAuth();
@@ -346,7 +346,18 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
     }
   }
 
-  if (loading) return <Loading />;
+  if (loading) {
+    return (
+      <div className="min-h-[calc(100vh-60px)] bg-white text-brand-green flex flex-col items-center justify-center gap-3 p-8">
+        <img
+          src="/logo-mark.png"
+          alt="QueueLess"
+          className="w-10 h-10 object-contain animate-pulse"
+        />
+        <span className="text-sm font-medium">Loading admin dashboard...</span>
+      </div>
+    );
+  }
 
   function getServiceName(serviceId) {
     const match = services.find((s) => String(s.id) === String(serviceId));
@@ -360,6 +371,8 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
   }
 
   const totalToday = analytics?.total_tickets_today ?? 0;
+  const waitingCount = analytics?.waiting_count ?? 0;
+  const servingCount = analytics?.serving_count ?? 0;
   const completedCount = analytics?.completed_count ?? 0;
   const skippedCount = analytics?.skipped_count ?? 0;
   const cancelledCount = analytics?.cancelled_count ?? 0;
@@ -367,627 +380,861 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
     totalToday > 0 ? Math.round((completedCount / totalToday) * 100) : 0;
   const skipRate =
     totalToday > 0 ? Math.round((skippedCount / totalToday) * 100) : 0;
+  const activeServicesCount = services.filter((s) => s.is_active !== false).length;
+
+  const tabCounts = {
+    services: services.length,
+    counters: counters.length,
+    staff: staffMembers.length,
+  };
+
+  const kpiCells = [
+    { label: 'Tickets Today', value: totalToday, tone: 'text-brand-charcoal' },
+    { label: 'Waiting', value: waitingCount, tone: 'text-amber-600' },
+    { label: 'Serving', value: servingCount, tone: 'text-brand-charcoal' },
+    { label: 'Completed', value: completedCount, tone: 'text-brand-green' },
+    { label: 'Skipped', value: skippedCount, tone: 'text-gray-500' },
+    { label: 'Avg. Wait', value: `${analytics?.avg_wait_minutes ?? 0}m`, tone: 'text-brand-charcoal' },
+  ];
+
+  const breakdownRows = [
+    { label: 'Completed', count: completedCount, bar: 'bg-brand-green' },
+    { label: 'Waiting', count: waitingCount, bar: 'bg-brand-amber' },
+    { label: 'Serving', count: servingCount, bar: 'bg-brand-charcoal' },
+    { label: 'Skipped', count: skippedCount, bar: 'bg-gray-400' },
+    { label: 'Cancelled', count: cancelledCount, bar: 'bg-red-400' },
+  ];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-10">
-      {/* Header Banner */}
-      <div className="bg-brand-green text-white rounded-2xl p-6 sm:p-8 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-brand-amber">
-            Organisation Admin
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold mt-1">
-            {organisation ? organisation.name : 'Admin Dashboard'}
-          </h1>
-          <p className="text-sm text-white/80 mt-1">
-            Signed in as {user?.full_name || 'Organisation Admin'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setShowOrgForm((prev) => !prev)}
-            className="inline-block bg-white/15 border border-white/25 text-white font-semibold text-sm px-4 py-2.5 rounded-xl hover:bg-white/25 transition cursor-pointer"
-          >
-            {showOrgForm ? 'Close Org Form' : 'New Organisation'}
-          </button>
-          <Link
-            to="/staff/dashboard"
-            className="inline-block bg-brand-amber text-brand-charcoal font-bold text-sm px-5 py-2.5 rounded-xl hover:opacity-90 transition text-center"
-          >
-            Open Staff Queue Desk
-          </Link>
-        </div>
-      </div>
-
-      <ErrorBanner message={error} />
-
-      {notice && (
-        <div className="mb-6 bg-brand-mint border border-brand-green/20 text-brand-green rounded-xl px-4 py-3 text-sm font-medium">
-          {notice}
-        </div>
-      )}
-
-      {showOrgForm && (
-        <Card className="mb-6 border-2 border-brand-green/20">
-          <h2 className="text-lg font-bold text-brand-green mb-1">
-            Create Organisation
-          </h2>
-          <p className="text-xs text-gray-500 mb-4">
-            Register a branch or service center so you can configure its services and counters.
-          </p>
-
-          <form
-            onSubmit={handleCreateOrganisation}
-            className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
-          >
-            <Input
-              id="orgName"
-              label="Organisation Name"
-              required
-              value={orgName}
-              onChange={(e) => setOrgName(e.target.value)}
-              placeholder="e.g. Kilimani Medical Clinic"
-            />
-            <Input
-              id="orgLocation"
-              label="Location"
-              value={orgLocation}
-              onChange={(e) => setOrgLocation(e.target.value)}
-              placeholder="e.g. Kilimani, Nairobi"
-            />
-            <Input
-              id="orgDescription"
-              label="Description"
-              value={orgDescription}
-              onChange={(e) => setOrgDescription(e.target.value)}
-              placeholder="Brief overview of services"
-            />
-            <div className="md:col-span-3">
-              <Button type="submit" disabled={submittingOrg}>
-                {submittingOrg ? 'Creating...' : 'Create Organisation'}
-              </Button>
+    <div className="min-h-[calc(100vh-60px)] bg-white text-brand-charcoal">
+      {/* Brand-Green Header Band + Integrated Tabs */}
+      <section className="bg-brand-green text-white border-t border-white/10">
+        <div className="max-w-6xl mx-auto px-4 pt-9 sm:pt-11">
+          <header className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-7">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-amber">
+                Organisation Admin
+              </p>
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-1.5">
+                {organisation ? organisation.name : 'Admin Dashboard'}
+              </h1>
+              <p className="text-sm text-white/75 mt-1.5">
+                Signed in as {user?.full_name || 'Organisation Admin'}
+                {organisation?.location ? ` · ${organisation.location}` : ''}
+              </p>
             </div>
-          </form>
-        </Card>
-      )}
 
-      {/* Navigation Tabs */}
-      <div
-        role="tablist"
-        aria-label="Admin dashboard sections"
-        className="flex flex-wrap gap-2 bg-white border border-gray-200 rounded-xl p-1.5 mb-6 shadow-sm"
-      >
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => selectTab(tab.id)}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer ${
-                isActive
-                  ? 'bg-brand-green text-white shadow-xs'
-                  : 'text-gray-600 hover:bg-brand-mint hover:text-brand-green'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* TAB 1: OVERVIEW */}
-      {activeTab === 'overview' && (
-        <div className="space-y-6">
-          {analytics && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-              <Card className="text-center">
-                <p className="text-xs text-gray-500">Tickets Today</p>
-                <p className="text-2xl font-extrabold text-brand-green mt-1">
-                  {analytics.total_tickets_today}
-                </p>
-              </Card>
-              <Card className="text-center">
-                <p className="text-xs text-gray-500">Waiting</p>
-                <p className="text-2xl font-extrabold text-brand-amber mt-1">
-                  {analytics.waiting_count}
-                </p>
-              </Card>
-              <Card className="text-center">
-                <p className="text-xs text-gray-500">Serving</p>
-                <p className="text-2xl font-extrabold text-brand-green mt-1">
-                  {analytics.serving_count}
-                </p>
-              </Card>
-              <Card className="text-center">
-                <p className="text-xs text-gray-500">Completed</p>
-                <p className="text-2xl font-extrabold text-emerald-700 mt-1">
-                  {analytics.completed_count}
-                </p>
-              </Card>
-              <Card className="text-center">
-                <p className="text-xs text-gray-500">Skipped</p>
-                <p className="text-2xl font-extrabold text-gray-600 mt-1">
-                  {analytics.skipped_count}
-                </p>
-              </Card>
-              <Card className="text-center">
-                <p className="text-xs text-gray-500">Avg. Wait</p>
-                <p className="text-2xl font-extrabold text-brand-green mt-1">
-                  {analytics.avg_wait_minutes}m
-                </p>
-              </Card>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowOrgForm((prev) => !prev)}
+                className="bg-white/10 border border-white/20 text-white font-semibold text-sm px-4 py-2.5 rounded-xl hover:bg-white/15 transition cursor-pointer whitespace-nowrap"
+              >
+                {showOrgForm ? 'Close Org Form' : 'New Organisation'}
+              </button>
+              <Link
+                to="/staff/dashboard"
+                className="bg-brand-amber text-brand-charcoal font-bold text-sm px-5 py-2.5 rounded-xl hover:opacity-90 transition whitespace-nowrap"
+              >
+                Open Staff Queue Desk
+              </Link>
             </div>
-          )}
+          </header>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="flex flex-col justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                  Configured Services
-                </p>
-                <p className="text-3xl font-extrabold text-brand-green mt-2">
-                  {services.length}
-                </p>
-                <p className="text-xs text-gray-500 mt-1">
-                  Queue categories available to visitors
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => selectTab('services')}
-                className="mt-2 inline-flex items-center min-h-10 text-left text-sm font-semibold text-brand-green hover:underline cursor-pointer"
-              >
-                Manage Services →
-              </button>
-            </Card>
+          <nav
+            role="tablist"
+            aria-label="Admin dashboard sections"
+            className="flex flex-wrap items-center gap-1 sm:gap-2 border-t border-white/10"
+          >
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              const count = tabCounts[tab.id];
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-label={tab.label}
+                  aria-selected={isActive}
+                  onClick={() => selectTab(tab.id)}
+                  className={`inline-flex items-center gap-2 min-h-11 px-3.5 sm:px-4 py-3 text-sm font-semibold border-b-2 transition cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? 'border-brand-amber text-white'
+                      : 'border-transparent text-white/65 hover:text-white'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {count !== undefined && (
+                    <span
+                      aria-hidden="true"
+                      className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md ${
+                        isActive
+                          ? 'bg-brand-amber/20 text-brand-amber'
+                          : 'bg-white/10 text-white/70'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </section>
 
-            <Card className="flex flex-col justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                  Service Counters
-                </p>
-                <p className="text-3xl font-extrabold text-brand-green mt-2">
-                  {counters.length}
-                </p>
-                <p className="text-xs text-gray-500 mt-1">
-                  Active desks handling queues
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => selectTab('counters')}
-                className="mt-2 inline-flex items-center min-h-10 text-left text-sm font-semibold text-brand-green hover:underline cursor-pointer"
-              >
-                Manage Counters →
-              </button>
-            </Card>
-
-            <Card className="flex flex-col justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                  Staff & Admins
-                </p>
-                <p className="text-3xl font-extrabold text-brand-green mt-2">
-                  {staffMembers.length}
-                </p>
-                <p className="text-xs text-gray-500 mt-1">
-                  Team members assigned to this branch
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => selectTab('staff')}
-                className="mt-2 inline-flex items-center min-h-10 text-left text-sm font-semibold text-brand-green hover:underline cursor-pointer"
-              >
-                Manage Staff →
-              </button>
-            </Card>
+      <div className="max-w-6xl mx-auto px-4 pt-8 pb-16">
+        {error && (
+          <div
+            role="alert"
+            className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm"
+          >
+            {error}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* TAB 2: SERVICES */}
-      {activeTab === 'services' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <Card>
-            <h2 className="text-lg font-bold text-brand-green mb-1">Add New Service</h2>
-            <p className="text-xs text-gray-500 mb-4">
-              Create a queue category visitors can join.
+        {notice && (
+          <div className="mb-6 bg-brand-mint/60 border border-brand-green/20 text-brand-green rounded-xl px-4 py-3 text-sm font-medium">
+            {notice}
+          </div>
+        )}
+
+        {/* Create Organisation Panel */}
+        {showOrgForm && (
+          <section className="mb-8 bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+            <h2 className="text-lg font-bold text-brand-green">Create Organisation</h2>
+            <p className="text-xs text-gray-500 mt-1 mb-5">
+              Register a branch or service center so you can configure its services and counters.
             </p>
 
-            <form onSubmit={handleCreateService} className="space-y-4">
-              <Input
-                id="serviceName"
-                label="Service Name"
-                required
-                value={serviceName}
-                onChange={(e) => setServiceName(e.target.value)}
-                placeholder="e.g. Lab & Diagnostics"
-              />
-
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  id="servicePrefix"
-                  label="Ticket Prefix"
+            <form
+              onSubmit={handleCreateOrganisation}
+              className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
+            >
+              <div>
+                <label htmlFor="orgName" className={LABEL_CLASS}>
+                  Organisation Name
+                </label>
+                <input
+                  id="orgName"
+                  type="text"
                   required
-                  maxLength={4}
-                  value={servicePrefix}
-                  onChange={(e) => setServicePrefix(e.target.value)}
-                  placeholder="e.g. LB"
-                  inputClassName="uppercase"
-                />
-
-                <Input
-                  id="avgMinutes"
-                  label="Avg. Service Time (mins)"
-                  type="number"
-                  min={1}
-                  max={120}
-                  required
-                  value={avgMinutes}
-                  onChange={(e) => setAvgMinutes(e.target.value)}
+                  value={orgName}
+                  onChange={(e) => setOrgName(e.target.value)}
+                  placeholder="e.g. Kilimani Medical Clinic"
+                  className={FIELD_CLASS}
                 />
               </div>
-
-              <Button
-                type="submit"
-                variant="primary"
-                className="w-full"
-                disabled={submittingService || !orgId}
-              >
-                {submittingService ? 'Creating...' : 'Add Service'}
-              </Button>
+              <div>
+                <label htmlFor="orgLocation" className={LABEL_CLASS}>
+                  Location
+                </label>
+                <input
+                  id="orgLocation"
+                  type="text"
+                  value={orgLocation}
+                  onChange={(e) => setOrgLocation(e.target.value)}
+                  placeholder="e.g. Kilimani, Nairobi"
+                  className={FIELD_CLASS}
+                />
+              </div>
+              <div>
+                <label htmlFor="orgDescription" className={LABEL_CLASS}>
+                  Description
+                </label>
+                <input
+                  id="orgDescription"
+                  type="text"
+                  value={orgDescription}
+                  onChange={(e) => setOrgDescription(e.target.value)}
+                  placeholder="Brief overview of services"
+                  className={FIELD_CLASS}
+                />
+              </div>
+              <div className="md:col-span-3 pt-1">
+                <button
+                  type="submit"
+                  disabled={submittingOrg}
+                  className="bg-brand-green text-white font-semibold text-sm px-5 py-2.5 rounded-xl hover:opacity-90 transition cursor-pointer disabled:opacity-50"
+                >
+                  {submittingOrg ? 'Creating...' : 'Create Organisation'}
+                </button>
+              </div>
             </form>
-          </Card>
+          </section>
+        )}
 
-          <Card>
-            <h2 className="text-lg font-bold text-brand-green mb-4">
-              Active Services ({services.filter((s) => s.is_active !== false).length})
-            </h2>
-
-            {services.length === 0 ? (
-              <p className="text-sm text-gray-500">No services configured yet.</p>
-            ) : (
-              <div className="divide-y divide-gray-100">
-                {services.map((service) => {
-                  const isActive = service.is_active !== false;
-                  return (
-                    <div
-                      key={service.id}
-                      className="py-3 flex items-center justify-between gap-3"
+        {/* TAB 1: OVERVIEW */}
+        {activeTab === 'overview' && (
+          <div className="space-y-8">
+            {analytics && (
+              <section>
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-xs font-bold uppercase tracking-widest text-gray-500">
+                      Today&apos;s Activity
+                    </h2>
+                    <span className="text-xs font-semibold text-amber-600">
+                      {completionRate}% completed
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs">
+                    <button
+                      type="button"
+                      onClick={refreshAnalytics}
+                      disabled={!orgId}
+                      className="text-gray-500 hover:text-brand-green font-semibold cursor-pointer disabled:opacity-40"
                     >
-                      <div>
-                        <p className="font-bold text-brand-charcoal text-sm">
-                          {service.name}
-                          {!isActive && (
-                            <span className="ml-2 text-xs font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-                              Inactive
+                      Refresh
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectTab('analytics')}
+                      className="text-brand-green hover:underline font-semibold cursor-pointer"
+                    >
+                      View Analytics →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-gray-200/90 border border-gray-200/90 rounded-2xl overflow-hidden">
+                  {kpiCells.map((cell) => (
+                    <div key={cell.label} className="bg-white px-5 py-5">
+                      <p className="text-xs font-medium text-gray-500">{cell.label}</p>
+                      <p className={`text-3xl font-extrabold tabular-nums mt-2 ${cell.tone}`}>
+                        {cell.value}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Configured Services */}
+              <section className="lg:col-span-7 bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+                <div className="flex items-start justify-between gap-3 pb-4 border-b border-gray-200/80">
+                  <div>
+                    <h2 className="text-base font-bold text-brand-green">Configured Services</h2>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      {activeServicesCount} active of {services.length} queue{' '}
+                      {services.length === 1 ? 'category' : 'categories'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => selectTab('services')}
+                    className="inline-flex items-center min-h-10 text-xs sm:text-sm font-semibold text-brand-green hover:underline cursor-pointer shrink-0"
+                  >
+                    Manage Services →
+                  </button>
+                </div>
+
+                {services.length === 0 ? (
+                  <p className="text-sm text-gray-500 py-8 text-center">
+                    No services configured yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-gray-200/70">
+                    {services.slice(0, 5).map((svc) => {
+                      const isActive = svc.is_active !== false;
+                      const linkedCounters = counters
+                        .filter((c) => String(c.service_id) === String(svc.id))
+                        .map((c) => c.name);
+                      return (
+                        <div
+                          key={svc.id}
+                          className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <span className="w-10 h-10 rounded-xl bg-brand-mint text-brand-green font-extrabold text-xs flex items-center justify-center shrink-0">
+                              {svc.prefix}
                             </span>
-                          )}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          ~{service.avg_service_minutes} mins per visitor
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold bg-brand-mint text-brand-green px-2.5 py-1 rounded-md">
-                          {service.prefix}
-                        </span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-brand-charcoal truncate">
+                                {svc.name}
+                                {!isActive && (
+                                  <span className="ml-2 text-[11px] font-semibold text-gray-500 bg-gray-200/70 px-2 py-0.5 rounded">
+                                    Inactive
+                                  </span>
+                                )}
+                              </p>
+                              <p className="text-xs text-gray-500 mt-0.5">
+                                {linkedCounters.length > 0
+                                  ? linkedCounters.join(', ')
+                                  : 'No counter assigned'}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-xs font-medium text-gray-600 tabular-nums shrink-0">
+                            ~{svc.avg_service_minutes} mins / visitor
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {/* Right Column: Counters & Staff */}
+              <div className="lg:col-span-5 space-y-6">
+                <section className="bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+                  <div className="flex items-center justify-between gap-2 pb-4 border-b border-gray-200/80">
+                    <h2 className="text-base font-bold text-brand-green">Service Counters</h2>
+                    <button
+                      type="button"
+                      onClick={() => selectTab('counters')}
+                      className="inline-flex items-center min-h-10 text-xs font-semibold text-brand-green hover:underline cursor-pointer shrink-0"
+                    >
+                      Manage Counters →
+                    </button>
+                  </div>
+
+                  {counters.length === 0 ? (
+                    <p className="text-xs text-gray-500 py-6 text-center">
+                      No counters configured yet.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-gray-200/70">
+                      {counters.slice(0, 4).map((counter) => (
+                        <li
+                          key={counter.id}
+                          className="py-3 flex items-center justify-between gap-3 text-sm"
+                        >
+                          <span className="font-semibold text-brand-charcoal truncate">
+                            {counter.name}
+                          </span>
+                          <span className="text-xs text-gray-500 truncate">
+                            {getServiceName(counter.service_id)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                <section className="bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+                  <div className="flex items-center justify-between gap-2 pb-4 border-b border-gray-200/80">
+                    <h2 className="text-base font-bold text-brand-green">Staff &amp; Admins</h2>
+                    <button
+                      type="button"
+                      onClick={() => selectTab('staff')}
+                      className="inline-flex items-center min-h-10 text-xs font-semibold text-brand-green hover:underline cursor-pointer shrink-0"
+                    >
+                      Manage Staff →
+                    </button>
+                  </div>
+
+                  {staffMembers.length === 0 ? (
+                    <p className="text-xs text-gray-500 py-6 text-center">
+                      No staff members assigned yet.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-gray-200/70">
+                      {staffMembers.slice(0, 4).map((member) => (
+                        <li
+                          key={member.id}
+                          className="py-3 flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-brand-charcoal truncate">
+                              {member.full_name || member.name}
+                            </p>
+                            <p className="text-xs text-gray-500 truncate">
+                              {getCounterName(member.counter_id)}
+                            </p>
+                          </div>
+                          <span
+                            className={`text-[11px] font-bold tracking-wider shrink-0 ${
+                              member.role === 'ADMIN' ? 'text-amber-700' : 'text-gray-500'
+                            }`}
+                          >
+                            {member.role}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: SERVICES */}
+        {activeTab === 'services' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section className="lg:col-span-5 bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+              <h2 className="text-lg font-bold text-brand-green">Add New Service</h2>
+              <p className="text-xs text-gray-500 mt-1 mb-5">
+                Create a queue category visitors can join.
+              </p>
+
+              <form onSubmit={handleCreateService} className="space-y-4">
+                <div>
+                  <label htmlFor="serviceName" className={LABEL_CLASS}>
+                    Service Name
+                  </label>
+                  <input
+                    id="serviceName"
+                    type="text"
+                    required
+                    value={serviceName}
+                    onChange={(e) => setServiceName(e.target.value)}
+                    placeholder="e.g. Lab & Diagnostics"
+                    className={FIELD_CLASS}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="servicePrefix" className={LABEL_CLASS}>
+                      Ticket Prefix
+                    </label>
+                    <input
+                      id="servicePrefix"
+                      type="text"
+                      required
+                      maxLength={4}
+                      value={servicePrefix}
+                      onChange={(e) => setServicePrefix(e.target.value)}
+                      placeholder="e.g. LB"
+                      className={`${FIELD_CLASS} uppercase`}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="avgMinutes" className={LABEL_CLASS}>
+                      Avg. Service Time (mins)
+                    </label>
+                    <input
+                      id="avgMinutes"
+                      type="number"
+                      min={1}
+                      max={120}
+                      required
+                      value={avgMinutes}
+                      onChange={(e) => setAvgMinutes(e.target.value)}
+                      className={FIELD_CLASS}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submittingService || !orgId}
+                  className="w-full bg-brand-green text-white font-semibold text-sm py-2.5 rounded-xl hover:opacity-90 transition cursor-pointer disabled:opacity-50"
+                >
+                  {submittingService ? 'Creating...' : 'Add Service'}
+                </button>
+              </form>
+            </section>
+
+            <section className="lg:col-span-7 bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+              <div className="flex items-center justify-between gap-2 pb-4 border-b border-gray-200/80">
+                <h2 className="text-lg font-bold text-brand-green">
+                  Active Services ({activeServicesCount})
+                </h2>
+                <span className="text-xs text-gray-500">{services.length} total</span>
+              </div>
+
+              {services.length === 0 ? (
+                <p className="text-sm text-gray-500 py-8 text-center">
+                  No services configured yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-gray-200/70">
+                  {services.map((service) => {
+                    const isActive = service.is_active !== false;
+                    return (
+                      <div
+                        key={service.id}
+                        className="py-4 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <span className="w-10 h-10 rounded-xl bg-brand-mint text-brand-green font-extrabold text-xs flex items-center justify-center shrink-0">
+                            {service.prefix}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-bold text-brand-charcoal text-sm truncate">
+                              {service.name}
+                              {!isActive && (
+                                <span className="ml-2 text-xs font-semibold text-gray-500 bg-gray-200/70 px-2 py-0.5 rounded">
+                                  Inactive
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              ~{service.avg_service_minutes} mins per visitor
+                            </p>
+                          </div>
+                        </div>
                         <button
                           type="button"
                           onClick={() => handleToggleServiceActive(service)}
-                          className="inline-flex items-center min-h-10 px-2 whitespace-nowrap text-xs font-semibold text-gray-600 hover:text-brand-green underline cursor-pointer"
+                          className="inline-flex items-center min-h-10 px-2 whitespace-nowrap text-xs font-semibold text-gray-600 hover:text-brand-green underline cursor-pointer shrink-0"
                         >
                           {isActive ? 'Deactivate' : 'Activate'}
                         </button>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </Card>
-        </div>
-      )}
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
 
-      {/* TAB 3: COUNTERS */}
-      {activeTab === 'counters' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <Card>
-            <h2 className="text-lg font-bold text-brand-green mb-1">Add Service Counter</h2>
-            <p className="text-xs text-gray-500 mb-4">
-              Assign a physical desk or window to handle a service queue.
-            </p>
+        {/* TAB 3: COUNTERS */}
+        {activeTab === 'counters' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section className="lg:col-span-5 bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+              <h2 className="text-lg font-bold text-brand-green">Add Service Counter</h2>
+              <p className="text-xs text-gray-500 mt-1 mb-5">
+                Assign a physical desk or window to handle a service queue.
+              </p>
 
-            <form onSubmit={handleCreateCounter} className="space-y-4">
-              <Input
-                id="counterName"
-                label="Counter Name"
-                required
-                value={counterName}
-                onChange={(e) => setCounterName(e.target.value)}
-                placeholder="e.g. Counter 3"
-              />
-
-              <div>
-                <label
-                  htmlFor="counterService"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Assigned Service
-                </label>
-                <select
-                  id="counterService"
-                  value={counterServiceId}
-                  onChange={(e) => setCounterServiceId(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-brand-green"
-                >
-                  {services.map((service) => (
-                    <option key={service.id} value={service.id}>
-                      {service.name} ({service.prefix})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <Button
-                type="submit"
-                variant="primary"
-                className="w-full"
-                disabled={submittingCounter || services.length === 0 || !orgId}
-              >
-                {submittingCounter ? 'Creating...' : 'Add Counter'}
-              </Button>
-            </form>
-          </Card>
-
-          <Card>
-            <h2 className="text-lg font-bold text-brand-green mb-4">
-              Service Counters ({counters.length})
-            </h2>
-
-            {counters.length === 0 ? (
-              <p className="text-sm text-gray-500">No counters configured yet.</p>
-            ) : (
-              <div className="divide-y divide-gray-100">
-                {counters.map((counter) => {
-                  const isActive = isCounterActive(counter);
-                  return (
-                    <div
-                      key={counter.id}
-                      className="py-3 flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <p className="font-bold text-brand-charcoal text-sm">{counter.name}</p>
-                        <p className="text-xs text-gray-500">
-                          {getServiceName(counter.service_id)}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                            isActive
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-gray-100 text-gray-500'
-                          }`}
-                        >
-                          {isActive ? 'Active' : 'Off'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleCounterActive(counter)}
-                          aria-label={`${isActive ? 'Turn off' : 'Turn on'} ${counter.name}`}
-                          className="inline-flex items-center min-h-10 px-2 whitespace-nowrap text-xs font-semibold text-gray-600 hover:text-brand-green underline cursor-pointer"
-                        >
-                          {isActive ? 'Turn off' : 'Turn on'}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </Card>
-        </div>
-      )}
-
-      {/* TAB 4: STAFF */}
-      {activeTab === 'staff' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <Card>
-            <h2 className="text-lg font-bold text-brand-green mb-1">Add Staff Member</h2>
-            <p className="text-xs text-gray-500 mb-4">
-              Assign counter staff or branch administrators.
-            </p>
-
-            <form onSubmit={handleAddStaff} className="space-y-4">
-              <Input
-                id="staffName"
-                label="Full Name"
-                required
-                value={staffName}
-                onChange={(e) => setStaffName(e.target.value)}
-                placeholder="e.g. David Kamau"
-              />
-
-              <Input
-                id="staffEmail"
-                label="Email Address"
-                type="email"
-                required
-                value={staffEmail}
-                onChange={(e) => setStaffEmail(e.target.value)}
-                placeholder="e.g. david@queueless.test"
-              />
-
-              <div className="grid grid-cols-2 gap-3">
+              <form onSubmit={handleCreateCounter} className="space-y-4">
                 <div>
-                  <label
-                    htmlFor="staffRole"
-                    className="block text-sm font-medium text-gray-700 mb-1"
-                  >
-                    Role
+                  <label htmlFor="counterName" className={LABEL_CLASS}>
+                    Counter Name
                   </label>
-                  <select
-                    id="staffRole"
-                    value={staffRole}
-                    onChange={(e) => setStaffRole(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-brand-green"
-                  >
-                    <option value="STAFF">Counter Staff</option>
-                    <option value="ADMIN">Organisation Admin</option>
-                  </select>
+                  <input
+                    id="counterName"
+                    type="text"
+                    required
+                    value={counterName}
+                    onChange={(e) => setCounterName(e.target.value)}
+                    placeholder="e.g. Counter 3"
+                    className={FIELD_CLASS}
+                  />
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="staffCounter"
-                    className="block text-sm font-medium text-gray-700 mb-1"
-                  >
-                    Assigned Counter
+                  <label htmlFor="counterService" className={LABEL_CLASS}>
+                    Assigned Service
                   </label>
                   <select
-                    id="staffCounter"
-                    value={staffCounterId}
-                    onChange={(e) => setStaffCounterId(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-brand-green"
+                    id="counterService"
+                    value={counterServiceId}
+                    onChange={(e) => setCounterServiceId(e.target.value)}
+                    className={FIELD_CLASS}
                   >
-                    <option value="">Unassigned</option>
-                    {counters.filter(isCounterActive).map((counter) => (
-                      <option key={counter.id} value={counter.id}>
-                        {counter.name}
+                    {services.map((service) => (
+                      <option key={service.id} value={service.id} className={OPTION_CLASS}>
+                        {service.name} ({service.prefix})
                       </option>
                     ))}
                   </select>
                 </div>
-              </div>
 
-              <Button
-                type="submit"
-                variant="primary"
-                className="w-full"
-                disabled={submittingStaff || !orgId}
-              >
-                {submittingStaff ? 'Adding...' : 'Add Staff Member'}
-              </Button>
-            </form>
-          </Card>
+                <button
+                  type="submit"
+                  disabled={submittingCounter || services.length === 0 || !orgId}
+                  className="w-full bg-brand-green text-white font-semibold text-sm py-2.5 rounded-xl hover:opacity-90 transition cursor-pointer disabled:opacity-50"
+                >
+                  {submittingCounter ? 'Creating...' : 'Add Counter'}
+                </button>
+              </form>
+            </section>
 
-          <Card>
-            <h2 className="text-lg font-bold text-brand-green mb-4">
-              Organisation Staff ({staffMembers.length})
-            </h2>
+            <section className="lg:col-span-7 bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+              <h2 className="text-lg font-bold text-brand-green pb-4 border-b border-gray-200/80">
+                Service Counters ({counters.length})
+              </h2>
 
-            {staffMembers.length === 0 ? (
-              <p className="text-sm text-gray-500">No staff members assigned yet.</p>
-            ) : (
-              <div className="divide-y divide-gray-100">
-                {staffMembers.map((member) => (
-                  <div
-                    key={member.id}
-                    className="py-3 flex items-center justify-between gap-3"
-                  >
-                    <div>
-                      <p className="font-bold text-brand-charcoal text-sm">
-                        {member.full_name || member.name}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {member.email} · {getCounterName(member.counter_id)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                          member.role === 'ADMIN'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-brand-mint text-brand-green'
-                        }`}
+              {counters.length === 0 ? (
+                <p className="text-sm text-gray-500 py-8 text-center">
+                  No counters configured yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-gray-200/70">
+                  {counters.map((counter) => {
+                    const isActive = isCounterActive(counter);
+                    return (
+                      <div
+                        key={counter.id}
+                        className="py-4 flex items-center justify-between gap-3"
                       >
-                        {member.role}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveStaff(member)}
-                        className="inline-flex items-center min-h-10 px-2 whitespace-nowrap text-xs font-semibold text-gray-500 hover:text-red-600 cursor-pointer"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-        </div>
-      )}
-
-      {/* TAB 5: ANALYTICS */}
-      {activeTab === 'analytics' && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-brand-green">Queue Analytics</h2>
-              <p className="text-xs text-gray-500">
-                Live organisation-scoped activity (auto-refreshes every 15s).
-              </p>
-            </div>
-            <Button variant="secondary" onClick={refreshAnalytics} disabled={!orgId}>
-              Refresh Analytics
-            </Button>
+                        <div>
+                          <p className="font-bold text-brand-charcoal text-sm">{counter.name}</p>
+                          <p className="text-xs text-gray-500">
+                            {getServiceName(counter.service_id)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span
+                            className={`text-xs font-semibold ${
+                              isActive ? 'text-brand-green' : 'text-gray-400'
+                            }`}
+                          >
+                            {isActive ? 'Active' : 'Off'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCounterActive(counter)}
+                            aria-label={`${isActive ? 'Turn off' : 'Turn on'} ${counter.name}`}
+                            className="inline-flex items-center min-h-10 px-2 whitespace-nowrap text-xs font-semibold text-gray-600 hover:text-brand-green underline cursor-pointer"
+                          >
+                            {isActive ? 'Turn off' : 'Turn on'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </div>
+        )}
 
-          {!analytics ? (
-            <Card className="text-center py-10">
-              <p className="text-sm text-gray-500">No analytics data available yet.</p>
-            </Card>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card>
-                  <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                    Completion Rate
-                  </p>
-                  <p className="text-3xl font-extrabold text-emerald-700 mt-2">
-                    {completionRate}%
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {completedCount} of {totalToday} tickets completed today
-                  </p>
-                </Card>
+        {/* TAB 4: STAFF */}
+        {activeTab === 'staff' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section className="lg:col-span-5 bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+              <h2 className="text-lg font-bold text-brand-green">Add Staff Member</h2>
+              <p className="text-xs text-gray-500 mt-1 mb-5">
+                Assign counter staff or branch administrators.
+              </p>
 
-                <Card>
-                  <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                    Skip Rate
-                  </p>
-                  <p className="text-3xl font-extrabold text-brand-amber mt-2">
-                    {skipRate}%
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {skippedCount} skipped · {cancelledCount} cancelled
-                  </p>
-                </Card>
+              <form onSubmit={handleAddStaff} className="space-y-4">
+                <div>
+                  <label htmlFor="staffName" className={LABEL_CLASS}>
+                    Full Name
+                  </label>
+                  <input
+                    id="staffName"
+                    type="text"
+                    required
+                    value={staffName}
+                    onChange={(e) => setStaffName(e.target.value)}
+                    placeholder="e.g. David Kamau"
+                    className={FIELD_CLASS}
+                  />
+                </div>
 
-                <Card>
-                  <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                    Average Wait Time
-                  </p>
-                  <p className="text-3xl font-extrabold text-brand-green mt-2">
-                    {analytics.avg_wait_minutes} mins
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {analytics.waiting_count} currently waiting · {analytics.serving_count} serving
-                  </p>
-                </Card>
+                <div>
+                  <label htmlFor="staffEmail" className={LABEL_CLASS}>
+                    Email Address
+                  </label>
+                  <input
+                    id="staffEmail"
+                    type="email"
+                    required
+                    value={staffEmail}
+                    onChange={(e) => setStaffEmail(e.target.value)}
+                    placeholder="e.g. david@queueless.test"
+                    className={FIELD_CLASS}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="staffRole" className={LABEL_CLASS}>
+                      Role
+                    </label>
+                    <select
+                      id="staffRole"
+                      value={staffRole}
+                      onChange={(e) => setStaffRole(e.target.value)}
+                      className={FIELD_CLASS}
+                    >
+                      <option value="STAFF" className={OPTION_CLASS}>
+                        Counter Staff
+                      </option>
+                      <option value="ADMIN" className={OPTION_CLASS}>
+                        Organisation Admin
+                      </option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="staffCounter" className={LABEL_CLASS}>
+                      Assigned Counter
+                    </label>
+                    <select
+                      id="staffCounter"
+                      value={staffCounterId}
+                      onChange={(e) => setStaffCounterId(e.target.value)}
+                      className={FIELD_CLASS}
+                    >
+                      <option value="" className={OPTION_CLASS}>
+                        Unassigned
+                      </option>
+                      {counters.filter(isCounterActive).map((counter) => (
+                        <option key={counter.id} value={counter.id} className={OPTION_CLASS}>
+                          {counter.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submittingStaff || !orgId}
+                  className="w-full bg-brand-green text-white font-semibold text-sm py-2.5 rounded-xl hover:opacity-90 transition cursor-pointer disabled:opacity-50"
+                >
+                  {submittingStaff ? 'Adding...' : 'Add Staff Member'}
+                </button>
+              </form>
+            </section>
+
+            <section className="lg:col-span-7 bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+              <h2 className="text-lg font-bold text-brand-green pb-4 border-b border-gray-200/80">
+                Organisation Staff ({staffMembers.length})
+              </h2>
+
+              {staffMembers.length === 0 ? (
+                <p className="text-sm text-gray-500 py-8 text-center">
+                  No staff members assigned yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-gray-200/70">
+                  {staffMembers.map((member) => (
+                    <div
+                      key={member.id}
+                      className="py-4 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-brand-charcoal text-sm truncate">
+                          {member.full_name || member.name}
+                        </p>
+                        <p className="text-xs text-gray-500 truncate">
+                          {member.email} · {getCounterName(member.counter_id)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-4 shrink-0">
+                        <span
+                          className={`text-[11px] font-bold tracking-wider ${
+                            member.role === 'ADMIN' ? 'text-amber-700' : 'text-gray-500'
+                          }`}
+                        >
+                          {member.role}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveStaff(member)}
+                          className="inline-flex items-center min-h-10 px-2 whitespace-nowrap text-xs font-semibold text-gray-500 hover:text-red-600 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* TAB 5: ANALYTICS */}
+        {activeTab === 'analytics' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-brand-green">Queue Analytics</h2>
+                <p className="text-xs text-gray-500">
+                  Live organisation-scoped activity (auto-refreshes every 15s).
+                </p>
               </div>
-            </>
-          )}
-        </div>
-      )}
+              <button
+                type="button"
+                onClick={refreshAnalytics}
+                disabled={!orgId}
+                className="bg-white border border-gray-300 text-brand-charcoal font-semibold text-xs px-4 py-2 rounded-xl hover:bg-gray-50 transition cursor-pointer disabled:opacity-40 self-start sm:self-auto"
+              >
+                Refresh Analytics
+              </button>
+            </div>
+
+            {!analytics ? (
+              <div className="bg-[#F8FBFA] border border-gray-200/80 rounded-2xl text-center py-10">
+                <p className="text-sm text-gray-500">No analytics data available yet.</p>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <section className="bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+                    <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                      Completion Rate
+                    </p>
+                    <p className="text-4xl font-extrabold text-brand-green tabular-nums mt-2">
+                      {completionRate}%
+                    </p>
+                    <div className="w-full h-1.5 bg-gray-200/80 rounded-full overflow-hidden mt-4">
+                      <div
+                        className="h-full bg-brand-green rounded-full"
+                        style={{ width: `${completionRate}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500 mt-2.5">
+                      {completedCount} of {totalToday} tickets completed today
+                    </p>
+                  </section>
+
+                  <section className="bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+                    <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                      Skip Rate
+                    </p>
+                    <p className="text-4xl font-extrabold text-amber-600 tabular-nums mt-2">
+                      {skipRate}%
+                    </p>
+                    <div className="w-full h-1.5 bg-gray-200/80 rounded-full overflow-hidden mt-4">
+                      <div
+                        className="h-full bg-brand-amber rounded-full"
+                        style={{ width: `${skipRate}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500 mt-2.5">
+                      {skippedCount} skipped · {cancelledCount} cancelled
+                    </p>
+                  </section>
+
+                  <section className="bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+                    <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                      Average Wait Time
+                    </p>
+                    <p className="text-4xl font-extrabold text-brand-charcoal tabular-nums mt-2">
+                      {analytics.avg_wait_minutes} mins
+                    </p>
+                    <p className="text-xs text-gray-500 mt-8">
+                      {waitingCount} currently waiting · {servingCount} serving
+                    </p>
+                  </section>
+                </div>
+
+                <section className="bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-gray-500 mb-5">
+                    Status Breakdown ({totalToday} total)
+                  </h3>
+                  <div className="space-y-3.5">
+                    {breakdownRows.map((row) => {
+                      const pct =
+                        totalToday > 0 ? Math.round((row.count / totalToday) * 100) : 0;
+                      return (
+                        <div key={row.label} className="flex items-center gap-3 text-xs">
+                          <span className="w-20 font-semibold text-brand-charcoal">
+                            {row.label}
+                          </span>
+                          <div className="flex-1 h-2 bg-gray-200/80 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${row.bar}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="w-16 text-right font-bold text-gray-600 tabular-nums">
+                            {row.count} ({pct}%)
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

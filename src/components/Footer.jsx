@@ -22,9 +22,11 @@ export default function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="sm:col-span-2">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-brand-green text-brand-amber font-extrabold text-sm">
-                Q
-              </span>
+              <img
+                src="/logo-mark.png"
+                alt="QueueLess logo"
+                className="w-9 h-9 object-contain drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]"
+              />
               <span className="text-lg font-extrabold tracking-tight">
                 QueueLess
               </span>

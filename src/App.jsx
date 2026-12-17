@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { startTransition } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { getGoogleClientId } from './services/api';
@@ -24,10 +25,18 @@ function LegacyTicketRedirect() {
 
 function AppContent() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    navigate('/', { replace: true });
+    startTransition(() => {
+      logout();
+    });
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Navbar user={user} onLogout={logout} />
+      <Navbar user={user} onLogout={handleLogout} />
       <ConnectionBanner />
       <main className="flex-1">
         <Routes>

@@ -43,26 +43,9 @@ test('shows validation error when Password and Confirm Password do not match', (
   expect(screen.getByText(/Passwords do not match\./i)).toBeInTheDocument();
 });
 
-test('redirects ADMIN role registration to /admin/dashboard', async () => {
+test('only offers Customer and Counter Staff accounts, not admin', () => {
   renderRegister();
 
-  fireEvent.change(screen.getByLabelText(/Full Name/i), {
-    target: { value: 'Mercy Wambui' },
-  });
-  fireEvent.change(screen.getByLabelText(/Email/i), {
-    target: { value: 'mercy@queueless.test' },
-  });
-  fireEvent.change(screen.getByLabelText(/Account Role/i), {
-    target: { value: 'ADMIN' },
-  });
-  fireEvent.change(screen.getByLabelText(/^Password$/i), {
-    target: { value: 'secret123' },
-  });
-  fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
-    target: { value: 'secret123' },
-  });
-
-  fireEvent.click(screen.getByRole('button', { name: /Create Account/i }));
-
-  expect(await screen.findByText(/Admin Redirect Target/i)).toBeInTheDocument();
+  const options = Array.from(screen.getByLabelText(/Account Role/i).options).map((o) => o.textContent);
+  expect(options).toEqual(['Customer', 'Counter Staff']);
 });

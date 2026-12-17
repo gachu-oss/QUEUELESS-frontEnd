@@ -90,6 +90,13 @@ const routes = [
     return ok(config, { access_token: `test-${user.role.toLowerCase()}-token`, token_type: 'bearer', user });
   }],
   ['post', /^\/api\/auth\/register$/, ({ config, body }) => {
+    if (body.role === 'ADMIN') {
+      // Like the backend: admin accounts can't be created by signing up
+      return Promise.reject(new AxiosError('Validation error', '422', config, null, {
+        status: 422, statusText: 'Unprocessable Entity', headers: {}, config,
+        data: { detail: [{ msg: "Value error, Admin accounts can't be created by signing up" }] },
+      }));
+    }
     if (db.users.some((u) => u.email === body.email)) {
       return fail(config, 409, 'EMAIL_ALREADY_REGISTERED', 'An account with this email already exists.');
     }

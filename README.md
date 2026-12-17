@@ -73,7 +73,7 @@ When running locally:
 - Today's analytics: tickets, waiting, serving, completed, skipped, cancelled, completion and skip rates, and average wait
 
 **Everyone**
-- Email/password sign-in and registration, plus Google sign-in
+- Email/password sign-in and registration, plus Google sign-in. Sign-up offers **Customer** and **Counter Staff** only; admin accounts are created by the backend team (`python -m app.create_admin`).
 - JWT sent with every request, session check with `GET /api/auth/me`, automatic sign-out when the token expires
 - Role-aware navigation and protected routes (`CUSTOMER`, `STAFF`, `ADMIN`). The backend enforces all permissions.
 - Responsive layouts for mobile, tablet and desktop, and an offline banner

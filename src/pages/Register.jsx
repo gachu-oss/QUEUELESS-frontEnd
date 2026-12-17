@@ -33,9 +33,8 @@ export default function Register() {
       const data = await registerUser(name.trim(), email.trim(), password, role);
       login(data.user, data.access_token);
 
-      if (data.user.role === 'ADMIN') {
-        navigate('/admin/dashboard');
-      } else if (data.user.role === 'STAFF') {
+      // Admin accounts can't sign up; they are created by the backend team
+      if (data.user.role === 'STAFF') {
         navigate('/staff/dashboard');
       } else {
         navigate('/organisations');
@@ -90,7 +89,6 @@ export default function Register() {
             >
               <option value="CUSTOMER">Customer</option>
               <option value="STAFF">Counter Staff</option>
-              <option value="ADMIN">Organisation Admin</option>
             </select>
             <p className="text-xs text-gray-500 mt-1">
               Organisation permissions are verified and enforced by the server.

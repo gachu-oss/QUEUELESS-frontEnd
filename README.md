@@ -1,8 +1,8 @@
 # QueueLess — Frontend
 
-QueueLess turns crowded physical lines into live digital tickets. Customers join a queue from their phone and track their position in real time, counter staff call the next visitor with one click, and admins manage services, counters and daily metrics.
+QueueLess turns crowded physical lines into live digital tickets for clinics, banks and service centres. Customers join a queue from their phone and track their place in real time, counter staff call the next visitor with one click, and organisation admins manage services, counters, staff and daily queue numbers.
 
-This repository contains the **React frontend**. It talks to the QueueLess FastAPI backend, or can run entirely on built-in mock data so you can try it without a backend.
+This repository contains the **React + Vite frontend**. All data comes from the [QueueLess FastAPI backend](https://github.com/gachu-oss/QUEUELESS-backend) and its Supabase database. There is no mock data in the app.
 
 ![QueueLess landing page](docs/screenshots/landing.png)
 
@@ -16,44 +16,67 @@ This repository contains the **React frontend**. It talks to the QueueLess FastA
 - [Prerequisites](#prerequisites)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
-- [Mock Mode and Demo Accounts](#mock-mode-and-demo-accounts)
-- [Connecting to the Backend](#connecting-to-the-backend)
+- [Demo Accounts](#demo-accounts)
 - [Available Scripts](#available-scripts)
 - [Running Tests](#running-tests)
 - [Screenshots](#screenshots)
-- [Project Structure](#project-structure)
 - [App Routes](#app-routes)
+- [Backend Endpoints](#backend-endpoints)
+- [Project Structure](#project-structure)
+- [Deployment](#deployment)
 - [Contributing](#contributing)
+- [Licence](#licence)
 
 ---
 
 ## Live Links
 
-The app is not deployed yet. For now, both parts run locally:
+| Resource | URL |
+| --- | --- |
+| Live website (Vercel) | `https://<your-vercel-domain>.vercel.app` *(added after deploy)* |
+| Backend API (Render) | `https://<your-service>.onrender.com` *(added after deploy)* |
+| Backend API docs | `https://<your-service>.onrender.com/docs` *(added after deploy)* |
+| Backend repository | <https://github.com/gachu-oss/QUEUELESS-backend> |
+| Frontend repository | <https://github.com/gachu-oss/QUEUELESS-frontEnd> |
 
-| Part | URL | Notes |
+When running locally:
+
+| Part | URL | Started with |
 | --- | --- | --- |
-| Frontend | <http://localhost:5173> | Started with `npm run dev` |
-| Backend API | <http://localhost:8000> | Started with `uvicorn app.main:app --reload` in the backend repo |
+| Frontend | <http://localhost:5173> | `npm run dev` in this repo |
+| Backend API | <http://localhost:8000> | `uvicorn app.main:app --reload` in the backend repo |
 | Backend API docs | <http://localhost:8000/docs> | FastAPI's interactive Swagger docs |
-
-> Production URLs will be added here once the frontend and backend are deployed.
 
 ---
 
 ## Features
 
 **Customers**
-- Browse organisations and search by name or location
+- Browse and search organisations by name or location
 - See each service's queue length, average service time and estimated wait
-- Join a queue in one tap and get a digital ticket (e.g. `GC-001`)
-- Track ticket status live (Waiting → Called → Serving → Done); the page refreshes every 5 seconds
-- Cancel a ticket at any time
+- Join a queue and get a digital ticket, e.g. `GC-005`. Ticket numbers restart at `001` every day.
+- Track the ticket live (Waiting → Called → Serving → Done) with queue position and estimated wait. The page refreshes every 5 seconds while it is open.
+- Cancel a ticket while it is still waiting
+- Customer dashboard and My Tickets history (All / Active / Past)
 
-**Staff and Admins**
-- Email/password sign-in and Google sign-in
-- Role-based redirects and protected routes (`CUSTOMER`, `STAFF`, `ADMIN`)
-- Staff queue dashboard and admin dashboard (in progress)
+**Counter staff**
+- Pick a service queue and counter
+- See the waiting queue, refreshed every 10 seconds
+- Call the next visitor to a counter, then move the ticket Called → Serving → Completed, or skip it
+- See recently processed tickets
+
+**Organisation admins**
+- Create organisations
+- Create services and turn them on or off
+- Create counters and turn them on or off. A turned-off counter can't have staff assigned or call visitors.
+- Add staff by email (the person must already have an account) and remove them
+- Today's analytics: tickets, waiting, serving, completed, skipped, cancelled, completion and skip rates, and average wait
+
+**Everyone**
+- Email/password sign-in and registration, plus Google sign-in
+- JWT sent with every request, session check with `GET /api/auth/me`, automatic sign-out when the token expires
+- Role-aware navigation and protected routes (`CUSTOMER`, `STAFF`, `ADMIN`). The backend enforces all permissions.
+- Responsive layouts for mobile, tablet and desktop, and an offline banner
 
 ---
 
@@ -66,17 +89,18 @@ The app is not deployed yet. For now, both parts run locally:
 | Styling | [Tailwind CSS 4](https://tailwindcss.com) |
 | HTTP | [Axios](https://axios-http.com) (JWT attached automatically) |
 | Auth | JWT + [Google OAuth](https://www.npmjs.com/package/@react-oauth/google) |
-| Testing | [Vitest](https://vitest.dev) + [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) |
+| Testing | [Vitest](https://vitest.dev) + [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) + `@vitest/coverage-v8` |
 | Linting | [Oxlint](https://oxc.rs) |
+| CI and hosting | GitHub Actions (`.github/workflows/ci.yml`), Vercel (`vercel.json`) |
 
 ---
 
 ## Prerequisites
 
-- **Node.js 20.19+ or 22.12+** (required by Vite 8). Check with `node -v`.
-- **npm** (comes with Node.js)
+- **Node.js 20.19+ or 22.12+** (required by Vite 8; CI uses Node 22). Check with `node -v`.
+- **npm 10+** (comes with Node.js)
 - **Git**
-- *(Optional)* The QueueLess backend running locally, if you want real data instead of mock data.
+- **The QueueLess backend** running locally or deployed. See the [backend README](https://github.com/gachu-oss/QUEUELESS-backend#readme) for its setup.
 
 ---
 
@@ -92,7 +116,7 @@ cd QUEUELESS-frontEnd
 **2. Install dependencies**
 
 ```bash
-npm install
+npm ci
 ```
 
 **3. Create your environment file**
@@ -101,78 +125,60 @@ npm install
 cp .env.example .env
 ```
 
-The defaults run the app in mock mode, so you can skip editing it for a first run. See [Environment Variables](#environment-variables) for details.
+The default `VITE_API_URL=http://localhost:8000` points at a backend running on your machine. See [Environment Variables](#environment-variables).
 
-**4. Start the development server**
+**4. Start the backend** (in the backend repository)
+
+```bash
+uvicorn app.main:app --reload
+```
+
+**5. Start the frontend**
 
 ```bash
 npm run dev
 ```
 
-**5. Open the app**
+**6. Open the app**
 
-Go to <http://localhost:5173> in your browser. Changes you make to the code reload instantly.
+Go to <http://localhost:5173>. Code changes reload instantly.
+
+> If the organisations page is empty, the backend has no data yet. Sign in as an admin and create an organisation, or load the [demo accounts](#demo-accounts).
 
 ---
 
 ## Environment Variables
 
-All variables live in a `.env` file in the project root. Vite only exposes variables that start with `VITE_`. **Never commit your `.env` file**; it is already in `.gitignore`.
+Variables live in a `.env` (or `.env.local`) file in the project root. Vite only exposes variables that start with `VITE_`. **Never commit `.env` files**; only `.env.example` is tracked.
 
-| Variable | Default | Description |
+| Variable | Description | Example |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `http://localhost:8000` | Base URL of the QueueLess backend API |
-| `VITE_GOOGLE_CLIENT_ID` | `demo-client-id` | Google OAuth client ID, used by the "Sign in with Google" button |
-| `VITE_USE_MOCKS` | `true` | `true` uses built-in mock data; `false` sends requests to the real backend |
-
-Example `.env`:
-
-```env
-VITE_API_BASE_URL=http://localhost:8000
-VITE_GOOGLE_CLIENT_ID=your-google-client-id-here
-VITE_USE_MOCKS=true
-```
+| `VITE_API_URL` | Backend host, with no `/api` suffix and no trailing slash. Defaults to `http://localhost:8000` if not set. | `http://localhost:8000` |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth Web Client ID from Google Cloud Console. The "Sign in with Google" button only appears when this is set. Use the same ID as the backend's `GOOGLE_CLIENT_ID`. | `123456.apps.googleusercontent.com` |
 
 > Restart `npm run dev` after changing `.env`; Vite reads it only at startup.
 
+All API calls go through [`src/services/queueService.js`](src/services/queueService.js). After sign-in, the JWT is stored in `localStorage` and [`src/services/api.js`](src/services/api.js) sends it on every request as `Authorization: Bearer <token>`.
+
 ---
 
-## Mock Mode and Demo Accounts
+## Demo Accounts
 
-With `VITE_USE_MOCKS=true` (the default), the app needs no backend. Data comes from [`src/mocks/mockData.js`](src/mocks/mockData.js), and new tickets are kept in memory until you refresh the page.
+The backend has a script that creates demo accounts and data: two organisations (QueueLess Demo Clinic and QueueLess Demo Bank) with services, counters, staff and today's queue. Run it in the backend repository:
 
-Sign in with any of these emails and **any password**:
+```bash
+python -m app.seed_demo
+```
+
+It writes to the database in the backend's `DATABASE_URL` and is safe to run again. Queues restart every day, so run it on the day of a demo to get a fresh queue.
+
+All demo accounts use the password **`QueueLess2026`**:
 
 | Role | Email | Lands on |
 | --- | --- | --- |
-| Customer | `customer@queueless.test` | `/organisations` |
-| Staff | `staff@queueless.test` | `/staff/dashboard` |
-| Admin | `admin@queueless.test` | `/admin/dashboard` |
-
-Mock organisations: **Huduma Express Clinic** (Nairobi CBD) and **Westlands Service Center** (Westlands).
-
----
-
-## Connecting to the Backend
-
-1. Start the backend from the backend repository:
-
-   ```bash
-   uvicorn app.main:app --reload
-   ```
-
-   It runs at <http://localhost:8000>.
-
-2. In this project's `.env`, turn mocks off and point at the backend:
-
-   ```env
-   VITE_API_BASE_URL=http://localhost:8000
-   VITE_USE_MOCKS=false
-   ```
-
-3. Restart the frontend with `npm run dev`.
-
-All API calls go through [`src/services/queueService.js`](src/services/queueService.js). After login, the JWT is stored in `localStorage` and attached to every request as `Authorization: Bearer <token>` by [`src/services/api.js`](src/services/api.js).
+| Admin | `admin@queueless.demo` | `/admin/dashboard` |
+| Staff | `staff1@queueless.demo`, `staff2@queueless.demo` | `/staff/dashboard` |
+| Customer | `customer1@queueless.demo` … `customer5@queueless.demo` | `/organisations` |
 
 ---
 
@@ -185,13 +191,13 @@ All API calls go through [`src/services/queueService.js`](src/services/queueServ
 | `npm run preview` | Serve the production build locally to check it before deploying |
 | `npm run lint` | Check the code with Oxlint |
 | `npm test` | Run all tests once |
-| `npm run test:coverage` | Run all tests and generate a coverage report |
+| `npm run test:coverage` | Run all tests with a coverage report |
 
 ---
 
 ## Running Tests
 
-Tests use **Vitest** with **React Testing Library** in a simulated browser (jsdom). They live in [`src/test/`](src/test/).
+Tests use **Vitest** and **React Testing Library** in a simulated browser (jsdom). They live in [`src/test/`](src/test/) and **need no backend**: requests are answered by an in-memory fake backend ([`src/test/fakeApi.js`](src/test/fakeApi.js)) that returns the same responses and errors as the real API. The app code itself contains no mocks.
 
 **Run all tests once**
 
@@ -205,7 +211,7 @@ npm test
 npm run test:coverage
 ```
 
-This prints a coverage table in the terminal and writes an HTML report to `coverage/index.html`. The run fails if coverage drops below **75%** for lines, functions, branches or statements.
+This prints a coverage table and writes an HTML report to `coverage/index.html`. The run fails if coverage drops below **75%** for lines, functions, branches or statements.
 
 **Watch mode** (re-runs tests as you save files)
 
@@ -219,23 +225,37 @@ npx vitest
 npx vitest run src/test/auth.test.jsx
 ```
 
+**Run what CI runs** before opening a pull request
+
+```bash
+npm run lint && npm run test:coverage && npm run build
+```
+
 | Test file | What it covers |
 | --- | --- |
-| `app.test.jsx` | Landing page renders (hero, steps, role cards) |
-| `auth.test.jsx` | Login, registration, Google sign-in and protected routes |
-| `components.test.jsx` | Reusable UI components and the responsive Navbar |
-| `customerFlow.test.jsx` | Browsing organisations, joining a queue, ticket status |
-| `queueService.test.js` | API service functions in mock mode and real-API mode, plus the JWT interceptor |
+| `app.test.jsx` | Landing page |
+| `auth.test.jsx` | Sign-in, registration, Google sign-in and protected routes |
+| `registerValidation.test.jsx` | Registration form validation |
+| `customerFlow.test.jsx` | Browsing organisations, joining a queue (signed-in only) |
+| `ticketStatus.test.jsx` | Live ticket page, polling and cancelling |
+| `staffDashboard.test.jsx` | Staff queue desk: call next, serve, complete, skip |
+| `adminDashboard.test.jsx` | Admin services, counters (including on/off), staff and analytics |
+| `queueService.test.js` | The method, URL and body of every API request |
+| `api.test.js`, `apiErrors.test.js` | Axios setup, JWT header, error messages, sign-out on 401 |
+| `components.test.jsx`, `responsiveComponents.test.jsx`, `advancedResponsiveComponents.test.jsx`, `breakpointsAndHooks.test.jsx` | Reusable and responsive UI components |
+| `pageViewportsAndCoverage.test.jsx`, `roadmapFeatures.test.jsx`, `queueFormattersAndNetwork.test.jsx` | Pages at different screen sizes, formatters and the offline banner |
 
 ---
 
 ## Screenshots
 
+Taken from the running app with the backend's demo data.
+
 ### Landing page
 ![Landing page](docs/screenshots/landing.png)
 
 ### Sign in
-Email/password or Google sign-in, with demo accounts listed for mock mode.
+Email/password or Google sign-in.
 
 ![Login page](docs/screenshots/login.png)
 
@@ -250,15 +270,73 @@ Each service shows how many people are waiting and the estimated wait if you joi
 
 ![Organisation services page](docs/screenshots/services.png)
 
+### Customer dashboard
+![Customer dashboard](docs/screenshots/customer-dashboard.png)
+
 ### Live digital ticket
-Shows the ticket number, progress, queue position and estimated wait. It refreshes automatically.
+Ticket number, progress, queue position and estimated wait. It refreshes automatically.
 
 ![Ticket status page](docs/screenshots/ticket.png)
 
 ### Mobile view
-The layout adapts to small screens.
-
 <img src="docs/screenshots/ticket-mobile.png" alt="Ticket status on mobile" width="300" />
+
+### Staff queue desk
+The current ticket at this counter, the waiting queue and recently processed tickets.
+
+![Staff queue desk](docs/screenshots/staff-dashboard.png)
+
+### Admin dashboard
+![Admin dashboard](docs/screenshots/admin-dashboard.png)
+
+### Admin: counters
+Add counters and turn them on or off.
+
+![Admin counters](docs/screenshots/admin-counters.png)
+
+### Admin: analytics
+![Admin analytics](docs/screenshots/admin-analytics.png)
+
+---
+
+## App Routes
+
+| Path | Access | Description |
+| --- | --- | --- |
+| `/` | Public | Landing page |
+| `/login` | Public | Email/password and Google sign-in |
+| `/register` | Public | Create an account |
+| `/organisations` | Public | Searchable organisation directory |
+| `/organisations/:id` | Public (sign in to join) | Services for one organisation; join a queue |
+| `/customer/dashboard` | Signed in | Active tickets and recent history |
+| `/customer/my-tickets` | Signed in | Ticket history (All / Active / Past) |
+| `/customer/tickets/:id` | Signed in | Live digital ticket |
+| `/staff/dashboard` | Staff, Admin | Staff queue desk |
+| `/staff/queues/:serviceId` | Staff, Admin | Queue desk for one service |
+| `/admin/dashboard` | Admin | Organisation overview and creation |
+| `/admin/services` | Admin | Create services, turn them on or off |
+| `/admin/counters` | Admin | Create counters, turn them on or off |
+| `/admin/staff` | Admin | Add and remove staff |
+| `/admin/analytics` | Admin | Today's queue numbers |
+
+Visiting a protected page without signing in redirects to `/login`. Signing in with the wrong role redirects to `/`.
+
+---
+
+## Backend Endpoints
+
+IDs are UUID strings. The frontend calls:
+
+- **Auth:** `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `GET /api/auth/me`
+- **Organisations:** `GET /api/organisations`, `POST /api/organisations`
+- **Services:** `GET`/`POST /api/organisations/{id}/services`, `PATCH /api/organisations/{id}/services/{service_id}`
+- **Counters:** `GET`/`POST /api/organisations/{id}/counters`, `PATCH /api/organisations/{id}/counters/{counter_id}`
+- **Staff:** `GET`/`POST /api/organisations/{id}/members`, `DELETE /api/organisations/{id}/members/{member_id}`
+- **Analytics:** `GET /api/organisations/{id}/analytics`
+- **Tickets:** `POST /api/tickets`, `GET /api/tickets/me`, `GET /api/tickets/{id}`, `PATCH /api/tickets/{id}/status`
+- **Staff queue:** `GET /api/services/{id}/queue`, `POST /api/queues/{service_id}/call-next`
+
+Errors come back as `{"detail": {"code": "...", "message": "..."}}`. The Axios client turns them into readable messages for the UI.
 
 ---
 
@@ -266,54 +344,64 @@ The layout adapts to small screens.
 
 ```
 QUEUELESS-frontEnd/
+├── .github/                 # CI workflow and pull request template
 ├── docs/screenshots/        # Images used in this README
 ├── public/                  # Static files served as-is
 ├── src/
-│   ├── components/          # Reusable UI: Badge, Button, Card, ErrorBanner, Loading, Navbar, ProtectedRoute
+│   ├── components/          # Reusable UI: buttons, cards, Navbar, ProtectedRoute, responsive layouts, ticket pass
 │   ├── context/
-│   │   └── AuthContext.jsx  # Logged-in user state, login() and logout()
-│   ├── mocks/
-│   │   └── mockData.js      # Sample users, organisations, services, tickets
-│   ├── pages/               # One file per screen (Landing, Login, Register, Organisations, ...)
+│   │   └── AuthContext.jsx  # Signed-in user, login() and logout()
+│   ├── hooks/               # Shared hooks (screen size, network status)
+│   ├── pages/               # One file per screen
 │   ├── services/
-│   │   ├── api.js           # Axios instance + JWT interceptor
-│   │   └── queueService.js  # All API calls (switches between mock and real backend)
-│   ├── test/                # Vitest test files
+│   │   ├── api.js           # Axios instance, JWT header, error messages
+│   │   └── queueService.js  # Every backend API call
+│   ├── test/                # Tests, fake backend and test data
+│   ├── utils/               # Formatting helpers
 │   ├── App.jsx              # Routes and providers
 │   ├── main.jsx             # Entry point
 │   └── index.css            # Tailwind and theme colours
 ├── .env.example             # Template for your .env file
+├── vercel.json              # Sends every route to index.html
 ├── vite.config.js           # Vite, Tailwind and Vitest config
 └── package.json
 ```
 
 ---
 
-## App Routes
+## Deployment
 
-| Path | Page | Access |
-| --- | --- | --- |
-| `/` | Landing page | Public |
-| `/login` | Sign in | Public |
-| `/register` | Create account | Public |
-| `/organisations` | List of organisations | Public |
-| `/organisations/:orgId` | Services for one organisation; join a queue | Public |
-| `/tickets/:ticketId` | Live ticket status | Public |
-| `/staff/dashboard` | Staff queue dashboard | `STAFF`, `ADMIN` |
-| `/admin/dashboard` | Admin dashboard | `ADMIN` |
+The backend runs on **Render** and the database on **Supabase** (see the [backend README](https://github.com/gachu-oss/QUEUELESS-backend#readme)). The frontend runs on **Vercel**.
 
-Visiting a protected page without signing in redirects to `/login`. Signing in with the wrong role redirects to `/`.
+1. Deploy the backend first and check that `https://<your-service>.onrender.com/health/db` returns `{"status": "ok", ...}`.
+2. In Vercel, import this repository. `vercel.json` already sends every route to `index.html`.
+3. Add the environment variables in Vercel:
+   - `VITE_API_URL=https://<your-service>.onrender.com` (no `/api`, no trailing slash)
+   - `VITE_GOOGLE_CLIENT_ID=<your client ID>`
+4. Deploy, then add the Vercel URL to:
+   - the backend's `CORS_ORIGINS` on Render (preview URLs on `*.vercel.app` are already allowed)
+   - **Authorised JavaScript origins** for the OAuth client in Google Cloud Console
+5. Put the live URLs in [Live Links](#live-links).
+
+> Render's free plan sleeps after about 15 minutes without traffic, so the first request after a break can take up to a minute.
 
 ---
 
 ## Contributing
 
-1. Create a branch from `main`, e.g. `feature/staff-dashboard` or `fix/ticket-polling`.
-2. Make your changes, then check them:
+1. Create a branch from `main`: `feature/<name>`, `fix/<name>` or `docs/<name>`.
+2. Make your changes, then run what CI runs:
    ```bash
-   npm run lint
-   npm run test:coverage
+   npm run lint && npm run test:coverage && npm run build
    ```
-3. Test on mobile, tablet and desktop widths.
-4. Open a pull request to `main` and fill in the PR template, including `Closes #<issue-number>`.
-5. Do not commit `.env` files or secret keys.
+3. Check the pages on mobile, tablet and desktop widths.
+4. Open a pull request to `main`, fill in the PR template and include `Closes #<issue-number>`.
+5. Never commit `.env` files or secret keys.
+
+**Team:** `@gachu-oss`, `@Collins-kc`, `@KipBellio`, `@enocklan`
+
+---
+
+## Licence
+
+MIT — see [LICENSE](./LICENSE).

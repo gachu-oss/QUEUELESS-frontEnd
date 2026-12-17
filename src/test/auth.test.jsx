@@ -24,7 +24,21 @@ vi.mock('@react-oauth/google', () => ({
 afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
+
+function renderLoginPage() {
+  return render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={['/login']}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/organisations" element={<div>Orgs Area</div>} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>
+  );
+}
 
 test('AuthContext loads saved user from localStorage and clears on logout', () => {
   localStorage.setItem(
@@ -118,9 +132,14 @@ test('Login form authenticates and redirects by role, and handles errors', async
   fireEvent.change(screen.getByLabelText(/Email/i), {
     target: { value: 'admin@queueless.test' },
   });
-  fireEvent.change(screen.getByLabelText(/Password/i), {
+  fireEvent.change(screen.getByLabelText(/^Password$/i), {
     target: { value: 'secret123' },
   });
+  if (screen.queryByLabelText(/Confirm Password/i)) {
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
+    target: { value: 'secret123' },
+  });
+  }
   fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
 
   await waitFor(() => {
@@ -128,17 +147,17 @@ test('Login form authenticates and redirects by role, and handles errors', async
   });
 });
 
+test('Login hides Google sign-in when no client ID is set', () => {
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
+  renderLoginPage();
+
+  expect(screen.queryByText('Mock Google Success')).not.toBeInTheDocument();
+});
+
 test('Login handles Google OAuth and API failure states', async () => {
-  render(
-    <AuthProvider>
-      <MemoryRouter initialEntries={['/login']}>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/organisations" element={<div>Orgs Area</div>} />
-        </Routes>
-      </MemoryRouter>
-    </AuthProvider>
-  );
+  // CI has no .env, so set a client ID here instead of relying on one
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client-id.apps.googleusercontent.com');
+  renderLoginPage();
 
   fireEvent.click(screen.getByText('Mock Google Error'));
   expect(screen.getByRole('alert')).toHaveTextContent('Google sign-in failed.');
@@ -167,9 +186,14 @@ test('Register form creates account and redirects', async () => {
   fireEvent.change(screen.getByLabelText(/Email/i), {
     target: { value: 'brian@queueless.test' },
   });
-  fireEvent.change(screen.getByLabelText(/Password/i), {
+  fireEvent.change(screen.getByLabelText(/^Password$/i), {
     target: { value: 'secret123' },
   });
+  if (screen.queryByLabelText(/Confirm Password/i)) {
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
+    target: { value: 'secret123' },
+  });
+  }
   fireEvent.change(screen.getByLabelText(/Account Role/i), {
     target: { value: 'STAFF' },
   });
@@ -193,7 +217,10 @@ test('Login and Register display error banners on API failure', async () => {
   );
 
   fireEvent.change(screen.getByLabelText(/Email/i), { target: { value: 'a@b.com' } });
-  fireEvent.change(screen.getByLabelText(/Password/i), { target: { value: '123' } });
+  fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: '123' } });
+  if (screen.queryByLabelText(/Confirm Password/i)) {
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), { target: { value: '123' } });
+  }
   fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
 
   await waitFor(() => {
@@ -212,7 +239,10 @@ test('Login and Register display error banners on API failure', async () => {
 
   fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: 'Test' } });
   fireEvent.change(screen.getByLabelText(/Email/i), { target: { value: 'a@b.com' } });
-  fireEvent.change(screen.getByLabelText(/Password/i), { target: { value: '123' } });
+  fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: '123' } });
+  if (screen.queryByLabelText(/Confirm Password/i)) {
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), { target: { value: '123' } });
+  }
   fireEvent.click(screen.getByRole('button', { name: /Create Account/i }));
 
   await waitFor(() => {

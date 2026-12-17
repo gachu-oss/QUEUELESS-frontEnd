@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
+import { getGoogleClientId } from '../services/api';
 import { loginUser, googleLoginUser } from '../services/queueService';
 import Card from '../components/Card';
 import Button from '../components/Button';
+import Input from '../components/Input';
 import ErrorBanner from '../components/ErrorBanner';
 
 export default function Login() {
@@ -15,8 +17,16 @@ export default function Login() {
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  function redirectByRole(role) {
+  const showGoogleLogin = Boolean(getGoogleClientId());
+
+  function redirectAfterAuth(role) {
+    const returnTo = location.state?.from;
+    if (returnTo && typeof returnTo === 'string' && returnTo.startsWith('/')) {
+      navigate(returnTo, { replace: true });
+      return;
+    }
     if (role === 'ADMIN') navigate('/admin/dashboard');
     else if (role === 'STAFF') navigate('/staff/dashboard');
     else navigate('/organisations');
@@ -30,7 +40,7 @@ export default function Login() {
     try {
       const data = await loginUser(email, password);
       login(data.user, data.access_token);
-      redirectByRole(data.user.role);
+      redirectAfterAuth(data.user.role);
     } catch (err) {
       setError(err.response?.data?.detail || 'Invalid email or password.');
     } finally {
@@ -43,7 +53,7 @@ export default function Login() {
     try {
       const data = await googleLoginUser(credentialResponse.credential);
       login(data.user, data.access_token);
-      redirectByRole(data.user.role);
+      redirectAfterAuth(data.user.role);
     } catch {
       setError('Google sign-in failed. Please try again.');
     }
@@ -58,60 +68,47 @@ export default function Login() {
         <ErrorBanner message={error} />
 
         <form onSubmit={handleSubmit} className="space-y-4 mt-3">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium mb-1">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="customer@queueless.test"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-green"
-            />
-          </div>
+          <Input
+            id="email"
+            label="Email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium mb-1">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-green"
-            />
-          </div>
+          <Input
+            id="password"
+            label="Password"
+            type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+          />
 
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? 'Signing in...' : 'Sign In'}
           </Button>
         </form>
 
-        <div className="my-4 flex items-center gap-2 text-xs text-gray-400">
-          <hr className="flex-1" />
-          <span>OR</span>
-          <hr className="flex-1" />
-        </div>
+        {showGoogleLogin && (
+          <>
+            <div className="my-4 flex items-center gap-2 text-xs text-gray-400">
+              <hr className="flex-1" />
+              <span>OR</span>
+              <hr className="flex-1" />
+            </div>
 
-        <div className="flex justify-center">
-          <GoogleLogin
-            onSuccess={handleGoogleSuccess}
-            onError={() => setError('Google sign-in failed.')}
-          />
-        </div>
-
-        <div className="mt-4 p-3 bg-brand-mint rounded-lg text-xs text-brand-green">
-          <p className="font-semibold mb-1">Mock Demo Emails (any password):</p>
-          <p>Customer: customer@queueless.test</p>
-          <p>Staff: staff@queueless.test</p>
-          <p>Admin: admin@queueless.test</p>
-        </div>
+            <div className="flex justify-center">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setError('Google sign-in failed.')}
+              />
+            </div>
+          </>
+        )}
 
         <p className="text-sm text-center text-gray-600 mt-4">
           No account yet?{' '}

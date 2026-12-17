@@ -128,7 +128,7 @@ describe('Multi-viewport rendering across mobile (375px), tablet (768px), and de
     const { unmount } = render(<App />);
 
     expect(
-      await screen.findByText(/Staff Queue Desk/i)
+      await screen.findByText(/^Staff Queue Desk$/i)
     ).toBeInTheDocument();
     unmount();
 

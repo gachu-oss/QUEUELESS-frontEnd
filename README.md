@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./public/logo.png" alt="QueueLess logo" width="180" />
+</p>
+
 # QueueLess — Frontend
 
 QueueLess is a web-based queue management platform built for clinics, banks, and service centres. Customers join service queues remotely and track live digital tickets, counter staff call and advance tickets cleanly, and organisation administrators configure organisations, services, counters, staff, and queue analytics.
@@ -41,8 +45,8 @@ This repository contains the **React + Vite** frontend.
 1. Clone the repository and install dependencies:
 
    ```bash
-   git clone https://github.com/gachu-oss/QUEUELESS.git
-   cd QUEUELESS
+   git clone https://github.com/gachu-oss/QUEUELESS-frontEnd.git
+   cd QUEUELESS-frontEnd
    npm ci
    ```
 

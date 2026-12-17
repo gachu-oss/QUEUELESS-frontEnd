@@ -50,8 +50,15 @@ export default function Register() {
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
       <Card className="w-full max-w-md">
-        <h1 className="text-2xl font-bold text-brand-green mb-1">Create Account</h1>
-        <p className="text-sm text-gray-600 mb-5">
+        <div className="flex justify-center mb-4">
+          <img
+            src="/logo.png"
+            alt="QueueLess"
+            className="h-20 w-auto object-contain"
+          />
+        </div>
+        <h1 className="text-2xl font-bold text-brand-green mb-1 text-center">Create Account</h1>
+        <p className="text-sm text-gray-600 mb-5 text-center">
           Join QueueLess to book digital tickets and track queues live.
         </p>
 

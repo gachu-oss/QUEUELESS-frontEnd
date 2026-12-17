@@ -140,13 +140,20 @@ export default function TicketStatus() {
 
       <Card className="p-6 sm:p-8 shadow-md">
         <div className="flex items-center justify-between border-b border-dashed border-gray-200 pb-4">
-          <div>
-            <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
-              Live Digital Ticket
-            </p>
-            <p className="text-sm font-bold text-brand-green mt-0.5">
-              {ticket.service_name || `Service #${ticket.service_id}`}
-            </p>
+          <div className="flex items-center gap-3">
+            <img
+              src="/logo-mark.png"
+              alt="QueueLess"
+              className="w-9 h-9 object-contain shrink-0"
+            />
+            <div>
+              <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
+                Live Digital Ticket
+              </p>
+              <p className="text-sm font-bold text-brand-green mt-0.5">
+                {ticket.service_name || `Service #${ticket.service_id}`}
+              </p>
+            </div>
           </div>
           <Badge status={ticket.status} />
         </div>

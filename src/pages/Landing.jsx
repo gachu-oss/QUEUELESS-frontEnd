@@ -24,19 +24,16 @@ const roles = [
     tag: 'Customers',
     title: 'Wait on Your Own Terms',
     description: 'Join queues from anywhere, track how many people are ahead, and cancel anytime.',
-    accent: 'border-t-brand-amber',
   },
   {
     tag: 'Counter Staff',
     title: 'One-Click Queue Flow',
     description: 'Call the next visitor instantly and move tickets through Serving, Completed, or Skipped.',
-    accent: 'border-t-brand-mint',
   },
   {
     tag: 'Administrators',
     title: 'Full Organisation Control',
     description: 'Create services with custom prefixes, configure active counters, and monitor daily metrics.',
-    accent: 'border-t-brand-amber',
   },
 ];
 
@@ -48,6 +45,12 @@ export default function Landing() {
       {/* Hero Section */}
       <section className="relative overflow-hidden">
         <div className="relative max-w-4xl mx-auto px-4 py-16 md:py-24 text-center">
+          <img
+            src="/logo-mark.png"
+            alt="QueueLess logo"
+            className="w-24 h-24 sm:w-28 sm:h-28 mx-auto object-contain mb-6 drop-shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
+          />
+
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]">
             Zero Waiting Rooms.{' '}
             <span className="text-brand-amber">Instant Turn Tracking.</span>
@@ -101,9 +104,9 @@ export default function Landing() {
           {steps.map((step) => (
             <div
               key={step.number}
-              className="group bg-white/5 border border-white/15 rounded-2xl p-6 hover:border-brand-amber/60 hover:bg-white/10 transition"
+              className="bg-white/5 border border-white/15 rounded-2xl p-6"
             >
-              <div className="w-11 h-11 rounded-xl bg-brand-amber/20 text-brand-amber font-extrabold text-sm flex items-center justify-center group-hover:bg-brand-amber group-hover:text-brand-charcoal transition">
+              <div className="w-11 h-11 rounded-xl bg-brand-amber/20 text-brand-amber font-extrabold text-sm flex items-center justify-center">
                 {step.number}
               </div>
               <h3 className="text-lg font-bold text-white mt-5">{step.title}</h3>
@@ -129,7 +132,7 @@ export default function Landing() {
             {roles.map((role) => (
               <div
                 key={role.tag}
-                className={`bg-white/5 border border-white/15 border-t-4 ${role.accent} rounded-2xl p-6 hover:bg-white/10 transition`}
+                className="bg-white/5 border border-white/15 rounded-2xl p-6 hover:bg-white/10 transition"
               >
                 <span className="inline-block text-xs font-bold uppercase tracking-wider text-brand-charcoal bg-brand-mint px-2.5 py-1 rounded-md">
                   {role.tag}

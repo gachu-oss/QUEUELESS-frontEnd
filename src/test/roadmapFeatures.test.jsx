@@ -224,6 +224,23 @@ describe('Customer pages & routing', () => {
     expect(window.location.pathname).toBe('/customer/tickets/1001');
   });
 
+  test('Logging out from a protected page redirects to the landing page', async () => {
+    localStorage.setItem(
+      'queueless_user',
+      JSON.stringify({ id: 3, full_name: 'Grace', role: 'ADMIN', organisation_id: 1 })
+    );
+    localStorage.setItem('queueless_token', 'mock-admin-token');
+    window.history.pushState({}, '', '/admin/dashboard');
+
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: /Huduma Express Clinic/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Logout' }));
+    expect(await screen.findByRole('heading', { name: /Zero Waiting Rooms/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/');
+    expect(localStorage.getItem('queueless_token')).toBeNull();
+  });
+
   test('Organisations shows clean empty state when no search term is entered', async () => {
     vi.spyOn(queueService, 'getOrganisations').mockResolvedValueOnce([]);
     render(

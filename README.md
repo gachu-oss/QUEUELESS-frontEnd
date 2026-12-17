@@ -16,7 +16,7 @@ This repository contains the **React + Vite frontend**. All data comes from the 
 - [Prerequisites](#prerequisites)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
-- [Demo Accounts](#demo-accounts)
+- [Accounts and Data](#accounts-and-data)
 - [Available Scripts](#available-scripts)
 - [Running Tests](#running-tests)
 - [Screenshots](#screenshots)
@@ -143,7 +143,7 @@ npm run dev
 
 Go to <http://localhost:5173>. Code changes reload instantly.
 
-> If the organisations page is empty, the backend has no data yet. Sign in as an admin and create an organisation, or load the [demo accounts](#demo-accounts).
+> If the organisations page is empty, the backend has no data yet. Sign in as an admin and create an organisation. See [Accounts and Data](#accounts-and-data).
 
 ---
 
@@ -162,23 +162,17 @@ All API calls go through [`src/services/queueService.js`](src/services/queueServ
 
 ---
 
-## Demo Accounts
+## Accounts and Data
 
-The backend has a script that creates demo accounts and data: three real places in Nairobi CBD (KCB Bank - Moi Avenue, I&M Bank - Kenyatta Avenue and Huduma Centre - GPO) with services, counters, staff and today's queue at KCB. Run it in the backend repository:
+The app only uses real data from the backend's Supabase database; there are no demo accounts.
 
-```bash
-python -m app.seed_demo
-```
-
-It writes to the database in the backend's `DATABASE_URL` and is safe to run again. Queues restart every day, so run it on the day of a demo to get a fresh queue.
-
-All demo accounts use the password **`QueueLess2026`**:
-
-| Role | Email | Lands on |
+| Role | How to get an account | Lands on |
 | --- | --- | --- |
-| Admin | `admin@queueless.demo` | `/admin/dashboard` |
-| Staff | `staff1@queueless.demo`, `staff2@queueless.demo` | `/staff/dashboard` |
-| Customer | `customer1@queueless.demo` … `customer5@queueless.demo` | `/organisations` |
+| Customer | Sign up at `/register` as **Customer**, or sign in with Google | `/organisations` |
+| Counter staff | Sign up at `/register` as **Counter Staff**, then an admin adds you to their organisation by email | `/staff/dashboard` |
+| Admin | Created by the backend team with `python -m app.create_admin` (admins can't sign up) | `/admin/dashboard` |
+
+The organisations currently set up are real places in Nairobi CBD: **KCB Bank - Moi Avenue** (Kencom House), **I&M Bank - Kenyatta Avenue** (I&M Bank Tower) and **Huduma Centre - GPO** (Teleposta Towers). Admins add more from the Admin Dashboard.
 
 ---
 
@@ -249,7 +243,7 @@ npm run lint && npm run test:coverage && npm run build
 
 ## Screenshots
 
-Taken from the running app with the backend's demo data.
+Taken from the running app.
 
 ### Landing page
 ![Landing page](docs/screenshots/landing.png)

@@ -54,7 +54,7 @@ When running locally:
 **Customers**
 - Browse and search organisations by name or location
 - See each service's queue length, average service time and estimated wait
-- Join a queue and get a digital ticket, e.g. `GC-005`. Ticket numbers restart at `001` every day.
+- Join a queue and get a digital ticket, e.g. `CS-005`. Ticket numbers restart at `001` every day.
 - Track the ticket live (Waiting → Called → Serving → Done) with queue position and estimated wait. The page refreshes every 5 seconds while it is open.
 - Cancel a ticket while it is still waiting
 - Customer dashboard and My Tickets history (All / Active / Past)
@@ -164,7 +164,7 @@ All API calls go through [`src/services/queueService.js`](src/services/queueServ
 
 ## Demo Accounts
 
-The backend has a script that creates demo accounts and data: two organisations (QueueLess Demo Clinic and QueueLess Demo Bank) with services, counters, staff and today's queue. Run it in the backend repository:
+The backend has a script that creates demo accounts and data: three real places in Nairobi CBD (KCB Bank - Moi Avenue, I&M Bank - Kenyatta Avenue and Huduma Centre - GPO) with services, counters, staff and today's queue at KCB. Run it in the backend repository:
 
 ```bash
 python -m app.seed_demo

@@ -112,7 +112,7 @@ export default function Login() {
 
         <p className="text-sm text-center text-gray-600 mt-4">
           No account yet?{' '}
-          <Link to="/register" className="text-brand-green font-semibold hover:underline">
+          <Link to="/register" className="inline-flex items-center min-h-10 text-brand-green font-semibold hover:underline">
             Create one
           </Link>
         </p>

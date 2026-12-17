@@ -117,13 +117,13 @@ export default function TicketStatus() {
       <div className="flex items-center justify-between gap-3 mb-4">
         <Link
           to="/organisations"
-          className="inline-block text-xs font-semibold text-brand-green hover:underline"
+          className="inline-flex items-center min-h-10 text-xs font-semibold text-brand-green hover:underline"
         >
           ← Browse Organisations
         </Link>
         <Link
           to="/customer/my-tickets"
-          className="inline-block text-xs font-semibold text-brand-green hover:underline"
+          className="inline-flex items-center min-h-10 text-xs font-semibold text-brand-green hover:underline"
         >
           My Tickets
         </Link>

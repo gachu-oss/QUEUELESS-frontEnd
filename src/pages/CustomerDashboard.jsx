@@ -77,7 +77,7 @@ export default function CustomerDashboard() {
             </h2>
             <Link
               to="/customer/my-tickets"
-              className="text-xs font-semibold text-brand-green hover:underline"
+              className="inline-flex items-center min-h-10 text-xs font-semibold text-brand-green hover:underline"
             >
               View All →
             </Link>
@@ -116,7 +116,7 @@ export default function CustomerDashboard() {
                     <Badge status={ticket.status} />
                     <Link
                       to={`/customer/tickets/${ticket.id}`}
-                      className="text-xs font-semibold text-brand-green hover:underline"
+                      className="inline-flex items-center min-h-10 text-xs font-semibold text-brand-green hover:underline"
                     >
                       View Ticket →
                     </Link>
@@ -132,7 +132,7 @@ export default function CustomerDashboard() {
             <h2 className="text-lg font-bold text-brand-green">Recent History</h2>
             <Link
               to="/customer/my-tickets"
-              className="text-xs font-semibold text-brand-green hover:underline"
+              className="inline-flex items-center min-h-10 text-xs font-semibold text-brand-green hover:underline"
             >
               Full History →
             </Link>

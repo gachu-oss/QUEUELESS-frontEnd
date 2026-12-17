@@ -13,9 +13,9 @@ export default function Navbar({ user, onLogout }) {
   }
 
   return (
-    <nav className="bg-brand-green text-white px-4 py-3 shadow">
+    <nav className="bg-brand-green text-white px-4 py-2 md:py-3 shadow">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
-        <Link to="/" className="text-xl font-bold tracking-tight">
+        <Link to="/" className="inline-flex items-center min-h-11 text-xl font-bold tracking-tight">
           QueueLess
         </Link>
 
@@ -24,7 +24,7 @@ export default function Navbar({ user, onLogout }) {
           aria-expanded={menuOpen}
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           onClick={() => setMenuOpen(!menuOpen)}
-          className="md:hidden text-white border border-white/40 px-2.5 py-1 rounded text-sm cursor-pointer"
+          className="md:hidden inline-flex items-center justify-center min-h-11 min-w-11 px-3 text-white border border-white/40 rounded text-sm cursor-pointer"
         >
           {menuOpen ? 'Close' : 'Menu'}
         </button>
@@ -80,32 +80,32 @@ export default function Navbar({ user, onLogout }) {
       </div>
 
       {menuOpen && (
-        <div className="md:hidden mt-3 flex flex-col gap-3 border-t border-white/20 pt-3 text-sm">
+        <div className="md:hidden mt-2 flex flex-col border-t border-white/20 pt-2 text-sm">
           {user && displayName && (
-            <span className="text-xs text-white/75">
+            <span className="py-1 text-xs text-white/75">
               Signed in as {displayName} ({user.role})
             </span>
           )}
-          <Link to="/organisations" onClick={() => setMenuOpen(false)}>
+          <Link to="/organisations" onClick={() => setMenuOpen(false)} className="flex items-center min-h-11">
             Organisations
           </Link>
           {user?.role === 'CUSTOMER' && (
-            <Link to="/customer/dashboard" onClick={() => setMenuOpen(false)}>
+            <Link to="/customer/dashboard" onClick={() => setMenuOpen(false)} className="flex items-center min-h-11">
               Dashboard
             </Link>
           )}
           {user && (
-            <Link to="/customer/my-tickets" onClick={() => setMenuOpen(false)}>
+            <Link to="/customer/my-tickets" onClick={() => setMenuOpen(false)} className="flex items-center min-h-11">
               My Tickets
             </Link>
           )}
           {isStaffOrAdmin && (
-            <Link to="/staff/dashboard" onClick={() => setMenuOpen(false)}>
+            <Link to="/staff/dashboard" onClick={() => setMenuOpen(false)} className="flex items-center min-h-11">
               Staff Queue
             </Link>
           )}
           {user?.role === 'ADMIN' && (
-            <Link to="/admin/dashboard" onClick={() => setMenuOpen(false)}>
+            <Link to="/admin/dashboard" onClick={() => setMenuOpen(false)} className="flex items-center min-h-11">
               Admin
             </Link>
           )}
@@ -113,7 +113,7 @@ export default function Navbar({ user, onLogout }) {
             <button
               type="button"
               onClick={handleMobileLogout}
-              className="text-left text-brand-amber font-medium cursor-pointer"
+              className="flex items-center min-h-11 text-left text-brand-amber font-medium cursor-pointer"
             >
               Logout
             </button>
@@ -121,7 +121,7 @@ export default function Navbar({ user, onLogout }) {
             <Link
               to="/login"
               onClick={() => setMenuOpen(false)}
-              className="text-brand-amber font-medium"
+              className="flex items-center min-h-11 text-brand-amber font-medium"
             >
               Sign In
             </Link>

@@ -540,7 +540,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
               <button
                 type="button"
                 onClick={() => selectTab('services')}
-                className="mt-4 text-left text-sm font-semibold text-brand-green hover:underline cursor-pointer"
+                className="mt-2 inline-flex items-center min-h-10 text-left text-sm font-semibold text-brand-green hover:underline cursor-pointer"
               >
                 Manage Services →
               </button>
@@ -561,7 +561,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
               <button
                 type="button"
                 onClick={() => selectTab('counters')}
-                className="mt-4 text-left text-sm font-semibold text-brand-green hover:underline cursor-pointer"
+                className="mt-2 inline-flex items-center min-h-10 text-left text-sm font-semibold text-brand-green hover:underline cursor-pointer"
               >
                 Manage Counters →
               </button>
@@ -582,7 +582,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
               <button
                 type="button"
                 onClick={() => selectTab('staff')}
-                className="mt-4 text-left text-sm font-semibold text-brand-green hover:underline cursor-pointer"
+                className="mt-2 inline-flex items-center min-h-10 text-left text-sm font-semibold text-brand-green hover:underline cursor-pointer"
               >
                 Manage Staff →
               </button>
@@ -681,7 +681,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                         <button
                           type="button"
                           onClick={() => handleToggleServiceActive(service)}
-                          className="text-xs font-semibold text-gray-600 hover:text-brand-green underline cursor-pointer"
+                          className="inline-flex items-center min-h-10 px-2 whitespace-nowrap text-xs font-semibold text-gray-600 hover:text-brand-green underline cursor-pointer"
                         >
                           {isActive ? 'Deactivate' : 'Activate'}
                         </button>
@@ -782,7 +782,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                           type="button"
                           onClick={() => handleToggleCounterActive(counter)}
                           aria-label={`${isActive ? 'Turn off' : 'Turn on'} ${counter.name}`}
-                          className="text-xs font-semibold text-gray-600 hover:text-brand-green underline cursor-pointer"
+                          className="inline-flex items-center min-h-10 px-2 whitespace-nowrap text-xs font-semibold text-gray-600 hover:text-brand-green underline cursor-pointer"
                         >
                           {isActive ? 'Turn off' : 'Turn on'}
                         </button>
@@ -913,7 +913,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                       <button
                         type="button"
                         onClick={() => handleRemoveStaff(member)}
-                        className="text-xs font-semibold text-gray-500 hover:text-red-600 cursor-pointer"
+                        className="inline-flex items-center min-h-10 px-2 whitespace-nowrap text-xs font-semibold text-gray-500 hover:text-red-600 cursor-pointer"
                       >
                         Remove
                       </button>

@@ -105,7 +105,7 @@ export default function OrganisationServices() {
     <div className="max-w-5xl mx-auto px-4 py-10">
       <Link
         to="/organisations"
-        className="inline-block text-xs font-semibold text-brand-green hover:underline mb-4"
+        className="inline-flex items-center min-h-10 text-xs font-semibold text-brand-green hover:underline mb-2"
       >
         ← Back to Organisations
       </Link>

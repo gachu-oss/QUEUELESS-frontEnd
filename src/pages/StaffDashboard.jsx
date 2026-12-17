@@ -42,6 +42,10 @@ export default function StaffDashboard() {
 
     let active = true;
     async function loadInitialData() {
+      // On /staff/queues/:serviceId the service is known, so load its queue at the same time
+      const routeQueue = routeServiceId
+        ? getServiceQueue(routeServiceId).catch(() => null)
+        : null;
       try {
         const [allOrgs, orgServices, orgCounters] = await Promise.all([
           getOrganisations(),
@@ -70,7 +74,9 @@ export default function StaffDashboard() {
           if (matchingCounter) {
             setSelectedCounterId(String(matchingCounter.id));
           }
-          const initialTickets = await getServiceQueue(firstServiceId);
+          const earlyTickets =
+            routeQueue && String(routeServiceId) === firstServiceId ? await routeQueue : null;
+          const initialTickets = earlyTickets ?? (await getServiceQueue(firstServiceId));
           if (active) setQueue(initialTickets);
         } else if (activeCounters.length > 0) {
           setSelectedCounterId(String(activeCounters[0].id));
@@ -482,7 +488,7 @@ export default function StaffDashboard() {
                         type="button"
                         disabled={actionLoading}
                         onClick={() => handleStatusChange(ticket.id, 'SKIPPED')}
-                        className="text-xs font-semibold text-gray-500 hover:text-red-600 px-2 py-1 cursor-pointer"
+                        className="inline-flex items-center min-h-10 text-xs font-semibold text-gray-500 hover:text-red-600 px-3 cursor-pointer"
                       >
                         Skip
                       </button>

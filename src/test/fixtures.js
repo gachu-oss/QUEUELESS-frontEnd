@@ -1,3 +1,5 @@
+// Sample data for tests only. The app itself always talks to the real backend.
+
 export const mockUsers = {
   customer: {
     id: 1,

@@ -134,7 +134,7 @@ export default function TicketStatus() {
       {ticket.status === 'CALLED' && (
         <div className="mb-4 bg-brand-amber/30 border border-brand-amber text-brand-charcoal rounded-xl p-4 text-center font-semibold text-sm">
           It is your turn! Please proceed to{' '}
-          {ticket.counter_id ? `Counter ${ticket.counter_id}` : 'the service counter'}.
+          {ticket.counter_name || (ticket.counter_id ? 'your assigned counter' : 'the service counter')}.
         </div>
       )}
 

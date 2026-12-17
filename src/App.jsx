@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { getGoogleClientId, shouldUseMocks } from './services/api';
+import { getGoogleClientId } from './services/api';
 import Navbar from './components/Navbar';
 import ConnectionBanner from './components/ConnectionBanner';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -133,7 +133,7 @@ function AppContent() {
 
 export default function App() {
   const googleClientId = getGoogleClientId();
-  const enableGoogleProvider = Boolean(googleClientId) || shouldUseMocks();
+  const enableGoogleProvider = Boolean(googleClientId);
 
   const content = (
     <AuthProvider>
@@ -148,7 +148,7 @@ export default function App() {
   }
 
   return (
-    <GoogleOAuthProvider clientId={googleClientId || 'mock-client-id'}>
+    <GoogleOAuthProvider clientId={googleClientId}>
       {content}
     </GoogleOAuthProvider>
   );

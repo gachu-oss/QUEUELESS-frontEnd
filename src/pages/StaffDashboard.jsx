@@ -49,7 +49,7 @@ export default function StaffDashboard() {
         ]);
 
         if (!active) return;
-        const matchedOrg = allOrgs.find((item) => item.id === Number(orgId));
+        const matchedOrg = allOrgs.find((item) => String(item.id) === String(orgId));
         setOrganisation(matchedOrg || null);
         setServices(orgServices);
         setCounters(orgCounters);

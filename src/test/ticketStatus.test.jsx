@@ -53,7 +53,7 @@ test('shows dashes and a service fallback when details are missing', async () =>
 });
 
 test('tells the customer when their ticket is called', async () => {
-  getTicket.mockResolvedValue({ ...waiting, status: 'CALLED', counter_id: 3 });
+  getTicket.mockResolvedValue({ ...waiting, status: 'CALLED', counter_id: 'counter-uuid-3', counter_name: 'Counter 3' });
   renderPage();
   expect(await screen.findByText(/It is your turn/)).toHaveTextContent('Counter 3');
 });

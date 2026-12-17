@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { UNAUTHORIZED_EVENT, shouldUseMocks } from '../services/api';
+import { UNAUTHORIZED_EVENT } from '../services/api';
 import { getCurrentUser } from '../services/queueService';
 
 const AuthContext = createContext(null);
@@ -44,7 +44,6 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (shouldUseMocks()) return undefined;
     const token = localStorage.getItem('queueless_token');
     if (!token) return undefined;
 

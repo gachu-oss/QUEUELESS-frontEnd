@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { shouldUseMocks } from '../services/api';
 import {
   getOrganisations,
   getServices,
@@ -38,7 +37,7 @@ export default function OrganisationServices() {
         ]);
 
         if (!active) return;
-        const matchedOrg = allOrgs.find((item) => item.id === Number(resolvedOrgId));
+        const matchedOrg = allOrgs.find((item) => String(item.id) === String(resolvedOrgId));
         const activeServices = orgServices.filter((svc) => svc.is_active !== false);
         setOrganisation(matchedOrg || null);
         setServices(activeServices);
@@ -85,7 +84,7 @@ export default function OrganisationServices() {
 
   async function handleJoinQueue(serviceId) {
     setError('');
-    if (!user && !shouldUseMocks()) {
+    if (!user) {
       navigate('/login', { state: { from: `/organisations/${resolvedOrgId}` } });
       return;
     }

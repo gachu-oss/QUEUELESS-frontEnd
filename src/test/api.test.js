@@ -1,26 +1,15 @@
 import { describe, test, expect, afterEach } from 'vitest';
-import api, { getErrorMessage, shouldUseMocks } from '../services/api';
+import api, { getErrorMessage } from '../services/api';
 
 afterEach(() => {
   localStorage.clear();
 });
 
-describe('api client, mock mode, and FastAPI error handling', () => {
-  test('shouldUseMocks respects test mode, explicit flag, and VITE_API_URL', () => {
-    expect(shouldUseMocks({ MODE: 'test' })).toBe(true);
-    expect(shouldUseMocks({ MODE: 'test', VITE_USE_MOCKS: 'false' })).toBe(false);
-    expect(shouldUseMocks({ MODE: 'production', VITE_USE_MOCKS: 'true' })).toBe(true);
-    expect(
-      shouldUseMocks({
-        MODE: 'production',
-        VITE_USE_MOCKS: 'false',
-        VITE_API_URL: 'https://api.queueless.test',
-      })
-    ).toBe(false);
-    expect(shouldUseMocks({ MODE: 'production', VITE_API_URL: '' })).toBe(true);
-    expect(
-      shouldUseMocks({ MODE: 'production', VITE_API_URL: 'https://api.queueless.test' })
-    ).toBe(false);
+describe('api client and FastAPI error handling', () => {
+  test('always points at a real backend URL (VITE_API_URL or the local backend)', () => {
+    const expected = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+    expect(api.defaults.baseURL).toBe(expected);
+    expect(api.defaults.baseURL).toMatch(/^https?:\/\//);
   });
 
   test('attaches Bearer token when present in localStorage', () => {

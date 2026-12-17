@@ -267,8 +267,7 @@ describe('Security, polling, and workflow fixes', () => {
     expect(queueSpy).not.toHaveBeenCalled();
   });
 
-  test('Login hides mock demo emails banner when shouldUseMocks is false', () => {
-    vi.spyOn(apiModule, 'shouldUseMocks').mockReturnValue(false);
+  test('Login shows no demo accounts and hides Google sign-in without a client ID', () => {
     vi.spyOn(apiModule, 'getGoogleClientId').mockReturnValue('');
 
     render(
@@ -279,7 +278,9 @@ describe('Security, polling, and workflow fixes', () => {
       </AuthProvider>
     );
 
-    expect(screen.queryByText(/Mock Demo Emails/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Demo Emails/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/queueless\.test/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/continue with google|sign in with google/i)).not.toBeInTheDocument();
   });
 
   test('TicketStatus hides Cancel for CALLED tickets and pauses polling when hidden', async () => {

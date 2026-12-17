@@ -24,7 +24,21 @@ vi.mock('@react-oauth/google', () => ({
 afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
+
+function renderLoginPage() {
+  return render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={['/login']}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/organisations" element={<div>Orgs Area</div>} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>
+  );
+}
 
 test('AuthContext loads saved user from localStorage and clears on logout', () => {
   localStorage.setItem(
@@ -133,17 +147,17 @@ test('Login form authenticates and redirects by role, and handles errors', async
   });
 });
 
+test('Login hides Google sign-in when no client ID is set', () => {
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
+  renderLoginPage();
+
+  expect(screen.queryByText('Mock Google Success')).not.toBeInTheDocument();
+});
+
 test('Login handles Google OAuth and API failure states', async () => {
-  render(
-    <AuthProvider>
-      <MemoryRouter initialEntries={['/login']}>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/organisations" element={<div>Orgs Area</div>} />
-        </Routes>
-      </MemoryRouter>
-    </AuthProvider>
-  );
+  // CI has no .env, so set a client ID here instead of relying on one
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client-id.apps.googleusercontent.com');
+  renderLoginPage();
 
   fireEvent.click(screen.getByText('Mock Google Error'));
   expect(screen.getByRole('alert')).toHaveTextContent('Google sign-in failed.');

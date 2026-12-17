@@ -104,7 +104,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
           ]);
 
         if (!active) return;
-        const matchedOrg = allOrgs.find((item) => item.id === Number(orgId));
+        const matchedOrg = allOrgs.find((item) => String(item.id) === String(orgId));
         setOrganisation(matchedOrg || null);
         setAnalytics(orgAnalytics);
         setServices(orgServices);
@@ -259,7 +259,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
     try {
       const created = await createCounter(orgId, {
         name: counterName.trim(),
-        service_id: Number(counterServiceId),
+        service_id: counterServiceId || null,
       });
 
       setCounters([...counters, created]);
@@ -288,7 +288,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
         name: staffName.trim(),
         email: staffEmail.trim(),
         role: staffRole,
-        counter_id: staffCounterId ? Number(staffCounterId) : null,
+        counter_id: staffCounterId || null,
       });
 
       setStaffMembers([...staffMembers, created]);
@@ -318,13 +318,13 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
   if (loading) return <Loading />;
 
   function getServiceName(serviceId) {
-    const match = services.find((s) => s.id === Number(serviceId));
+    const match = services.find((s) => String(s.id) === String(serviceId));
     return match ? match.name : `Service #${serviceId}`;
   }
 
   function getCounterName(counterId) {
     if (!counterId) return 'Unassigned';
-    const match = counters.find((c) => c.id === Number(counterId));
+    const match = counters.find((c) => String(c.id) === String(counterId));
     return match ? match.name : `Counter #${counterId}`;
   }
 

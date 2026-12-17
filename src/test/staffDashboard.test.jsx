@@ -2,6 +2,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import StaffDashboard from '../pages/StaffDashboard';
+import { updateCounter } from '../services/queueService';
+import { resetFakeApi } from './fakeApi';
 
 function renderStaffDashboard() {
   localStorage.setItem(
@@ -91,4 +93,15 @@ test('calls next ticket and marks it as skipped', async () => {
   await waitFor(() => {
     expect(screen.getByText('SKIPPED')).toBeInTheDocument();
   });
+});
+
+test('does not offer a counter that was turned off', async () => {
+  await updateCounter(1, 1, { is_active: false });
+  renderStaffDashboard();
+
+  await screen.findByText(/Huduma Express Clinic/i);
+  const counterSelect = screen.getByLabelText(/Assigned Counter/i);
+  expect(screen.queryByRole('option', { name: 'Counter 1' })).not.toBeInTheDocument();
+  expect(counterSelect.value).toBe('2');
+  resetFakeApi();
 });

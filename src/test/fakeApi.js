@@ -65,6 +65,15 @@ function userForEmail(email = '') {
   return mockUsers.customer;
 }
 
+// Like the backend: a turned-off counter can't get staff or call customers
+function inactiveCounterError(config, counterId) {
+  if (!counterId) return null;
+  const counter = db.counters.find((c) => same(c.id, counterId));
+  if (!counter) return fail(config, 404, 'COUNTER_NOT_FOUND', 'Counter not found in this organisation.');
+  if (counter.is_active === false) return fail(config, 400, 'COUNTER_INACTIVE', 'This counter is turned off.');
+  return null;
+}
+
 function withWaitingCount(service) {
   const waiting = db.tickets.filter((t) => same(t.service_id, service.id) && t.status === 'WAITING');
   return { ...service, waiting_count: waiting.length };
@@ -122,6 +131,12 @@ const routes = [
     db.counters.push(counter);
     return ok(config, counter, 201);
   }],
+  ['patch', /^\/api\/organisations\/([^/]+)\/counters\/([^/]+)$/, ({ config, body, params: [orgId, counterId] }) => {
+    const counter = db.counters.find((c) => same(c.id, counterId) && same(c.organisation_id, orgId));
+    if (!counter) return fail(config, 404, 'COUNTER_NOT_FOUND', 'Counter not found in this organisation.');
+    Object.assign(counter, body);
+    return ok(config, { ...counter });
+  }],
 
   // ---------- Members ----------
   ['get', /^\/api\/organisations\/([^/]+)\/members$/, ({ config, params: [orgId] }) =>
@@ -130,6 +145,8 @@ const routes = [
     const account = db.users.find((u) => u.email === body.email);
     const fullName = account?.full_name || body.full_name || body.name;
     const role = body.role === 'ADMIN' ? 'ORG_ADMIN' : body.role || 'STAFF';
+    const inactive = inactiveCounterError(config, body.counter_id);
+    if (inactive) return inactive;
     const member = {
       id: newId(), user_id: account?.id ?? newId(), organisation_id: orgId, full_name: fullName,
       email: body.email, role, counter_id: body.counter_id ?? null, is_active: true,
@@ -192,6 +209,8 @@ const routes = [
   ['get', /^\/api\/services\/([^/]+)\/queue$/, ({ config, params: [serviceId] }) =>
     ok(config, db.tickets.filter((t) => same(t.service_id, serviceId)))],
   ['post', /^\/api\/queues\/([^/]+)\/call-next$/, ({ config, body, params: [serviceId] }) => {
+    const inactive = inactiveCounterError(config, body?.counter_id);
+    if (inactive) return inactive;
     const next = db.tickets.find((t) => same(t.service_id, serviceId) && t.status === 'WAITING');
     if (!next) return ok(config, null);
     next.status = 'CALLED';

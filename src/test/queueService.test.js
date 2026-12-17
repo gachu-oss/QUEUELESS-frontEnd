@@ -60,6 +60,7 @@ test('organisation, service, counter, member and analytics calls keep UUIDs as s
   await service.updateService(ORG, SERVICE, { is_active: false });
   await service.getCounters(ORG);
   await service.createCounter(ORG, { name: 'Counter 1', service_id: SERVICE });
+  await service.updateCounter(ORG, COUNTER, { is_active: false });
   await service.getStaffMembers(ORG);
   await service.addStaffMember(ORG, { email: 'staff@example.com', role: 'STAFF', counter_id: COUNTER });
   await service.getAnalytics(ORG);
@@ -72,12 +73,14 @@ test('organisation, service, counter, member and analytics calls keep UUIDs as s
     `PATCH /api/organisations/${ORG}/services/${SERVICE}`,
     `GET /api/organisations/${ORG}/counters`,
     `POST /api/organisations/${ORG}/counters`,
+    `PATCH /api/organisations/${ORG}/counters/${COUNTER}`,
     `GET /api/organisations/${ORG}/members`,
     `POST /api/organisations/${ORG}/members`,
     `GET /api/organisations/${ORG}/analytics`,
   ]);
   expect(requests[6].body.service_id).toBe(SERVICE);
-  expect(requests[8].body.counter_id).toBe(COUNTER);
+  expect(requests[7].body).toEqual({ is_active: false });
+  expect(requests[9].body.counter_id).toBe(COUNTER);
 });
 
 test('removing a staff member sends DELETE and reports success', async () => {
@@ -121,4 +124,10 @@ test('backend errors reach the pages as readable messages with their code', asyn
       data: { code: 'TICKET_ALREADY_ACTIVE', detail: 'You already have an active ticket for this service.' },
     },
   });
+});
+
+test('isCounterActive treats a missing flag as on', () => {
+  expect(service.isCounterActive({ is_active: true })).toBe(true);
+  expect(service.isCounterActive({})).toBe(true);
+  expect(service.isCounterActive({ is_active: false })).toBe(false);
 });

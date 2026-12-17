@@ -196,7 +196,7 @@ describe('queueService against the fake backend', () => {
       avg_service_minutes: 4,
     });
 
-    expect(await callNextTicket(isolatedService.id, 3)).toBeNull();
+    expect(await callNextTicket(isolatedService.id, 2)).toBeNull();
 
     const createdTicket = await joinQueue(isolatedService.id);
     expect(createdTicket.ticket_number).toMatch(/^DD-/);
@@ -204,9 +204,9 @@ describe('queueService against the fake backend', () => {
     const serviceTickets = await getServiceQueue(isolatedService.id);
     expect(serviceTickets.some((t) => t.id === createdTicket.id)).toBe(true);
 
-    const calledTicket = await callNextTicket(isolatedService.id, 3);
+    const calledTicket = await callNextTicket(isolatedService.id, 2);
     expect(calledTicket.status).toBe('CALLED');
-    expect(calledTicket.counter_id).toBe(3);
+    expect(calledTicket.counter_id).toBe(2);
 
     const completedTicket = await updateTicketStatus(
       createdTicket.id,

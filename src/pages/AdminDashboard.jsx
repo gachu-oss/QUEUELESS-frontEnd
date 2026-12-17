@@ -10,6 +10,8 @@ import {
   updateService,
   getCounters,
   createCounter,
+  updateCounter,
+  isCounterActive,
   getStaffMembers,
   addStaffMember,
   removeStaffMember,
@@ -114,8 +116,9 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
         if (orgServices.length > 0) {
           setCounterServiceId(String(orgServices[0].id));
         }
-        if (orgCounters.length > 0) {
-          setStaffCounterId(String(orgCounters[0].id));
+        const firstActiveCounter = orgCounters.find(isCounterActive);
+        if (firstActiveCounter) {
+          setStaffCounterId(String(firstActiveCounter.id));
         }
       } catch (err) {
         if (active) {
@@ -250,6 +253,34 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
     }
   }
 
+  async function handleToggleCounterActive(counter) {
+    setError('');
+    setNotice('');
+    const nextActive = !isCounterActive(counter);
+
+    try {
+      const updated = await updateCounter(orgId, counter.id, {
+        is_active: nextActive,
+      });
+      setCounters(
+        counters.map((item) =>
+          String(item.id) === String(counter.id)
+            ? { ...item, ...(updated || { is_active: nextActive }) }
+            : item
+        )
+      );
+      // Staff can't be assigned to a turned-off counter
+      if (!nextActive && String(staffCounterId) === String(counter.id)) {
+        setStaffCounterId('');
+      }
+      setNotice(
+        `Counter "${counter.name}" turned ${nextActive ? 'on' : 'off'}.`
+      );
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Could not update counter.');
+    }
+  }
+
   async function handleCreateCounter(e) {
     e.preventDefault();
     setError('');
@@ -263,7 +294,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
       });
 
       setCounters([...counters, created]);
-      if (!staffCounterId) {
+      if (!staffCounterId && isCounterActive(created)) {
         setStaffCounterId(String(created.id));
       }
 
@@ -724,22 +755,41 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
               <p className="text-sm text-gray-500">No counters configured yet.</p>
             ) : (
               <div className="divide-y divide-gray-100">
-                {counters.map((counter) => (
-                  <div
-                    key={counter.id}
-                    className="py-3 flex items-center justify-between gap-3"
-                  >
-                    <div>
-                      <p className="font-bold text-brand-charcoal text-sm">{counter.name}</p>
-                      <p className="text-xs text-gray-500">
-                        {getServiceName(counter.service_id)}
-                      </p>
+                {counters.map((counter) => {
+                  const isActive = isCounterActive(counter);
+                  return (
+                    <div
+                      key={counter.id}
+                      className="py-3 flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <p className="font-bold text-brand-charcoal text-sm">{counter.name}</p>
+                        <p className="text-xs text-gray-500">
+                          {getServiceName(counter.service_id)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                            isActive
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-gray-100 text-gray-500'
+                          }`}
+                        >
+                          {isActive ? 'Active' : 'Off'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCounterActive(counter)}
+                          aria-label={`${isActive ? 'Turn off' : 'Turn on'} ${counter.name}`}
+                          className="text-xs font-semibold text-gray-600 hover:text-brand-green underline cursor-pointer"
+                        >
+                          {isActive ? 'Turn off' : 'Turn on'}
+                        </button>
+                      </div>
                     </div>
-                    <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">
-                      Active
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </Card>
@@ -808,7 +858,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-brand-green"
                   >
                     <option value="">Unassigned</option>
-                    {counters.map((counter) => (
+                    {counters.filter(isCounterActive).map((counter) => (
                       <option key={counter.id} value={counter.id}>
                         {counter.name}
                       </option>

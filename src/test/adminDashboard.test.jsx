@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import AdminDashboard from '../pages/AdminDashboard';
@@ -171,4 +171,27 @@ test('renders fallback titles and empty states when organisation has no configur
 
   fireEvent.click(screen.getByRole('tab', { name: /Staff/i }));
   expect(screen.getByText(/No staff members assigned yet\./i)).toBeInTheDocument();
+});
+
+test('turns a counter off and on, and only offers active counters for staff', async () => {
+  renderAdminDashboard();
+
+  await screen.findByText(/Huduma Express Clinic/i);
+  fireEvent.click(screen.getByRole('tab', { name: /Counters/i }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Turn off Counter 1' }));
+  expect(await screen.findByText('Counter "Counter 1" turned off.')).toBeInTheDocument();
+  expect(screen.getByText('Off')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('tab', { name: /Staff/i }));
+  const options = within(screen.getByLabelText(/Assigned Counter/i))
+    .getAllByRole('option')
+    .map((option) => option.textContent);
+  expect(options).toContain('Counter 2');
+  expect(options).not.toContain('Counter 1');
+
+  fireEvent.click(screen.getByRole('tab', { name: /Counters/i }));
+  fireEvent.click(screen.getByRole('button', { name: 'Turn on Counter 1' }));
+  expect(await screen.findByText('Counter "Counter 1" turned on.')).toBeInTheDocument();
+  expect(screen.queryByText('Off')).not.toBeInTheDocument();
 });

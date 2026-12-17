@@ -69,6 +69,19 @@ export async function createCounter(orgId, counterData) {
   return response.data;
 }
 
+// Send only what changes, e.g. { is_active: false } to turn a counter off
+export async function updateCounter(orgId, counterId, counterData) {
+  const response = await api.patch(
+    `/api/organisations/${orgId}/counters/${counterId}`,
+    counterData
+  );
+  return response.data;
+}
+
+export function isCounterActive(counter) {
+  return counter?.is_active !== false;
+}
+
 // ---------- Staff members ----------
 export async function getStaffMembers(orgId) {
   const response = await api.get(`/api/organisations/${orgId}/members`);

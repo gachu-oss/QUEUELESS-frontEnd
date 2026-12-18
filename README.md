@@ -20,6 +20,7 @@ This repository contains the **React + Vite frontend**. All data comes from the 
 - [Prerequisites](#prerequisites)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
+- [Google Sign-In Setup](#google-sign-in-setup)
 - [Accounts and Data](#accounts-and-data)
 - [Available Scripts](#available-scripts)
 - [Running Tests](#running-tests)
@@ -37,9 +38,10 @@ This repository contains the **React + Vite frontend**. All data comes from the 
 
 | Resource | URL |
 | --- | --- |
-| Live website (Vercel) | `https://<your-vercel-domain>.vercel.app` *(added after deploy)* |
+| Live website (Vercel) | <https://queueless-front-end-rosy.vercel.app> |
 | Backend API (Vercel) | <https://queueless-backend-q562.vercel.app> |
-| Backend API docs | <https://queueless-backend-q562.vercel.app/docs> |
+| Backend API docs (Swagger) | <https://queueless-backend-q562.vercel.app/docs> |
+| Backend DB health check | <https://queueless-backend-q562.vercel.app/health/db> |
 | Backend repository | <https://github.com/gachu-oss/QUEUELESS-backend> |
 | Frontend repository | <https://github.com/gachu-oss/QUEUELESS-frontEnd> |
 
@@ -64,7 +66,7 @@ When running locally:
 - Customer dashboard and My Tickets history (All / Active / Past)
 
 **Counter staff**
-- Pick a service queue and counter
+- Pick an active service queue and counter
 - See the waiting queue, refreshed every 10 seconds
 - Call the next visitor to a counter, then move the ticket Called → Serving → Completed, or skip it
 - See recently processed tickets
@@ -74,7 +76,7 @@ When running locally:
 - Create services and turn them on or off
 - Create counters and turn them on or off. A turned-off counter can't have staff assigned or call visitors.
 - Add staff by email (the person must already have an account) and remove them
-- Today's analytics: tickets, waiting, serving, completed, skipped, cancelled, completion and skip rates, and average wait
+- Today's analytics: tickets, waiting, called, serving, completed, skipped, cancelled, completion and skip rates, and average wait
 
 **Everyone**
 - Email/password sign-in and registration, plus Google sign-in. Sign-up offers **Customer** and **Counter Staff** only; admin accounts are created by the backend team (`python -m app.create_admin`).
@@ -129,7 +131,7 @@ npm ci
 cp .env.example .env
 ```
 
-The default `VITE_API_URL=http://localhost:8000` points at a backend running on your machine. See [Environment Variables](#environment-variables).
+The default `VITE_API_URL=http://localhost:8000` points at a backend running on your machine. To use the live Vercel backend instead, set `VITE_API_URL=https://queueless-backend-q562.vercel.app` (no `/api`, no trailing slash). See [Environment Variables](#environment-variables).
 
 **4. Start the backend** (in the backend repository)
 
@@ -147,6 +149,8 @@ npm run dev
 
 Go to <http://localhost:5173>. Code changes reload instantly.
 
+> When pointing at the deployed backend, open `http://localhost:5173` specifically (not `127.0.0.1:5173` and not a second dev server on `:5174`), otherwise CORS will block requests. If you start a second `npm run dev` while one is already running, stop the extra server first.
+
 > If the organisations page is empty, the backend has no data yet. Sign in as an admin and create an organisation. See [Accounts and Data](#accounts-and-data).
 
 ---
@@ -157,12 +161,32 @@ Variables live in a `.env` (or `.env.local`) file in the project root. Vite only
 
 | Variable | Description | Example |
 | --- | --- | --- |
-| `VITE_API_URL` | Backend host, with no `/api` suffix and no trailing slash. Defaults to `http://localhost:8000` if not set. | `http://localhost:8000` |
-| `VITE_GOOGLE_CLIENT_ID` | Google OAuth Web Client ID from Google Cloud Console. The "Sign in with Google" button only appears when this is set. Use the same ID as the backend's `GOOGLE_CLIENT_ID`. | `123456.apps.googleusercontent.com` |
+| `VITE_API_URL` | Backend host, with no `/api` suffix and no trailing slash. Defaults to `http://localhost:8000` if not set. | `https://queueless-backend-q562.vercel.app` |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth 2.0 Web Client ID from Google Cloud Console. The **Sign in with Google** button only appears on `/login` when this is set. Use the same ID as the backend's `GOOGLE_CLIENT_ID`. | `123456.apps.googleusercontent.com` |
 
-> Restart `npm run dev` after changing `.env`; Vite reads it only at startup.
+> Restart `npm run dev` after changing `.env` or `.env.local` (Vite reads it only at startup). In Vercel, save `VITE_*` variables as **Config** (not **Secret**, since Vite embeds them into the browser bundle) and **redeploy** after any change.
 
 All API calls go through [`src/services/queueService.js`](src/services/queueService.js). After sign-in, the JWT is stored in `localStorage` and [`src/services/api.js`](src/services/api.js) sends it on every request as `Authorization: Bearer <token>`.
+
+---
+
+## Google Sign-In Setup
+
+Google Sign-In is already wired up in both the frontend (`@react-oauth/google` on `/login`) and backend (`POST /api/auth/google`). The backend verifies the Google ID token and issues QueueLess's own JWT. To enable it:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create or select a project and open **APIs & Services → OAuth consent screen** (or **Google Auth Platform → Branding / Audience**).
+   - Choose **External**, fill in the app name (`QueueLess`) and support email, and save.
+   - While in **Testing** mode, add your team and demo Gmail addresses under **Test users**.
+2. Create an OAuth Client ID (**Credentials → Create Credentials → OAuth client ID → Web application**).
+   - Under **Authorised JavaScript origins**, add:
+     - `http://localhost:5173`
+     - `https://queueless-front-end-rosy.vercel.app`
+   - Leave **Authorised redirect URIs** empty (not needed for the ID-token button).
+   - Copy the **Client ID** (`*.apps.googleusercontent.com`). You do not need the Client Secret in the frontend.
+3. Add the **same** Client ID to:
+   - **Frontend (local):** `VITE_GOOGLE_CLIENT_ID=<your-client-id>` in `.env.local` (then restart `npm run dev`).
+   - **Frontend (Vercel):** `VITE_GOOGLE_CLIENT_ID` as **Config** for Production and Preview, then **redeploy** (uncheck build cache).
+   - **Backend (Vercel):** `GOOGLE_CLIENT_ID` in the backend project's environment variables, then **redeploy** the backend.
 
 ---
 
@@ -176,7 +200,9 @@ The app only uses real data from the backend's Supabase database; there are no d
 | Counter staff | Sign up at `/register` as **Counter Staff**, then an admin adds you to their organisation by email | `/staff/dashboard` |
 | Admin | Created by the backend team with `python -m app.create_admin` (admins can't sign up) | `/admin/dashboard` |
 
-The organisations currently set up are real places in Nairobi CBD: **KCB Bank - Moi Avenue** (Kencom House), **I&M Bank - Kenyatta Avenue** (I&M Bank Tower) and **Huduma Centre - GPO** (Teleposta Towers). Admins add more from the Admin Dashboard.
+Admins add organisations, services and counters from the Admin Dashboard (or seed them using the backend repository's seed script).
+
+> QueueLess uses FastAPI's own JWT authentication rather than Supabase Auth. Registered accounts appear in Supabase under **Table Editor → `public` → `users`**, not **Authentication → Users**.
 
 ---
 
@@ -305,7 +331,7 @@ Add counters and turn them on or off.
 | `/login` | Public | Email/password and Google sign-in |
 | `/register` | Public | Create an account |
 | `/organisations` | Public | Searchable organisation directory |
-| `/organisations/:id` | Public (sign in to join) | Services for one organisation; join a queue |
+| `/organisations/:id` | Public (Customer to join) | Services for one organisation; customers can join a queue |
 | `/customer/dashboard` | Signed in | Active tickets and recent history |
 | `/customer/my-tickets` | Signed in | Ticket history (All / Active / Past) |
 | `/customer/tickets/:id` | Signed in | Live digital ticket |
@@ -371,15 +397,18 @@ QUEUELESS-frontEnd/
 
 Both the frontend and the backend run on **Vercel**, with the database on **Supabase** (see the [backend README](https://github.com/gachu-oss/QUEUELESS-backend#readme)).
 
-1. Deploy the backend first and check that <https://queueless-backend-q562.vercel.app/health/db> returns `{"status": "ok", ...}`.
+- **Live frontend:** <https://queueless-front-end-rosy.vercel.app>
+- **Live backend:** <https://queueless-backend-q562.vercel.app>
+
+To deploy your own instance:
+
+1. Deploy the backend first and check that `/health/db` returns `{"status": "ok", "database": "connected"}`.
 2. In Vercel, import this repository. `vercel.json` already sends every route to `index.html`.
-3. Add the environment variables in Vercel:
+3. Add the environment variables in Vercel as **Config** (not **Secret**) for **Production** and **Preview**:
    - `VITE_API_URL=https://queueless-backend-q562.vercel.app` (no `/api`, no trailing slash)
-   - `VITE_GOOGLE_CLIENT_ID=<your client ID>`
-4. Deploy, then add the Vercel URL to:
-   - the backend's `CORS_ORIGINS` on Vercel (preview URLs on `*.vercel.app` are already allowed)
-   - **Authorised JavaScript origins** for the OAuth client in Google Cloud Console
-5. Put the live frontend URL in [Live Links](#live-links).
+   - `VITE_GOOGLE_CLIENT_ID=<your client ID>` *(optional — see [Google Sign-In Setup](#google-sign-in-setup))*
+4. Deploy (whenever changing `VITE_*` variables, trigger a **Redeploy** with **Use existing Build Cache** unchecked so Vite embeds the updated values).
+5. If your frontend Vercel domain does not start with `queueless`, append it to `CORS_ORIGINS` on the backend Vercel project and redeploy the backend.
 
 > The first request after an idle period may take a few extra seconds due to a Vercel serverless cold start and Supabase TLS handshake (the frontend timeout is set to 20 seconds).
 

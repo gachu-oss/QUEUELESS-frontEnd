@@ -38,8 +38,8 @@ This repository contains the **React + Vite frontend**. All data comes from the 
 | Resource | URL |
 | --- | --- |
 | Live website (Vercel) | `https://<your-vercel-domain>.vercel.app` *(added after deploy)* |
-| Backend API (Vercel) | <https://queueless-backend-black.vercel.app> |
-| Backend API docs | <https://queueless-backend-black.vercel.app/docs> |
+| Backend API (Vercel) | <https://queueless-backend-q562.vercel.app> |
+| Backend API docs | <https://queueless-backend-q562.vercel.app/docs> |
 | Backend repository | <https://github.com/gachu-oss/QUEUELESS-backend> |
 | Frontend repository | <https://github.com/gachu-oss/QUEUELESS-frontEnd> |
 
@@ -371,10 +371,10 @@ QUEUELESS-frontEnd/
 
 Both the frontend and the backend run on **Vercel**, with the database on **Supabase** (see the [backend README](https://github.com/gachu-oss/QUEUELESS-backend#readme)).
 
-1. Deploy the backend first and check that <https://queueless-backend-black.vercel.app/health/db> returns `{"status": "ok", ...}`.
+1. Deploy the backend first and check that <https://queueless-backend-q562.vercel.app/health/db> returns `{"status": "ok", ...}`.
 2. In Vercel, import this repository. `vercel.json` already sends every route to `index.html`.
 3. Add the environment variables in Vercel:
-   - `VITE_API_URL=https://queueless-backend-black.vercel.app` (no `/api`, no trailing slash)
+   - `VITE_API_URL=https://queueless-backend-q562.vercel.app` (no `/api`, no trailing slash)
    - `VITE_GOOGLE_CLIENT_ID=<your client ID>`
 4. Deploy, then add the Vercel URL to:
    - the backend's `CORS_ORIGINS` on Vercel (preview URLs on `*.vercel.app` are already allowed)

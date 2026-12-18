@@ -53,14 +53,16 @@ export default function StaffDashboard() {
         if (!active) return;
         const matchedOrg = allOrgs.find((item) => String(item.id) === String(orgId));
         setOrganisation(matchedOrg || null);
-        setServices(orgServices);
+        // Admins also receive inactive services; only offer active ones in the queue desk
+        const activeServices = orgServices.filter((svc) => svc.is_active !== false);
+        setServices(activeServices);
         // A turned-off counter can't call customers, so don't offer it
         const activeCounters = orgCounters.filter(isCounterActive);
         setCounters(activeCounters);
 
         const initialService =
-          orgServices.find((s) => String(s.id) === String(routeServiceId)) ||
-          orgServices[0];
+          activeServices.find((s) => String(s.id) === String(routeServiceId)) ||
+          activeServices[0];
 
         if (initialService) {
           const firstServiceId = String(initialService.id);
@@ -80,7 +82,7 @@ export default function StaffDashboard() {
         }
       } catch (err) {
         if (active) {
-          setError(err.response?.data?.detail || 'Failed to load staff workspace.');
+          setError(err.userMessage || err.response?.data?.detail || 'Failed to load staff workspace.');
         }
       } finally {
         if (active) setLoading(false);
@@ -101,7 +103,7 @@ export default function StaffDashboard() {
         setQueue(tickets);
         setError('');
       } catch (err) {
-        setError(err.response?.data?.detail || 'Failed to refresh queue.');
+        setError(err.userMessage || err.response?.data?.detail || 'Failed to refresh queue.');
       }
     },
     [selectedServiceId]
@@ -121,7 +123,7 @@ export default function StaffDashboard() {
         }
       } catch (err) {
         if (active) {
-          setError(err.response?.data?.detail || 'Failed to refresh queue.');
+          setError(err.userMessage || err.response?.data?.detail || 'Failed to refresh queue.');
         }
       }
     };
@@ -175,7 +177,7 @@ export default function StaffDashboard() {
       );
       await refreshQueue(selectedServiceId);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not call next ticket.');
+      setError(err.userMessage || err.response?.data?.detail || 'Could not call next ticket.');
     } finally {
       setActionLoading(false);
     }
@@ -189,7 +191,7 @@ export default function StaffDashboard() {
       await updateTicketStatus(ticketId, status);
       await refreshQueue(selectedServiceId);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not update ticket status.');
+      setError(err.userMessage || err.response?.data?.detail || 'Could not update ticket status.');
     } finally {
       setActionLoading(false);
     }

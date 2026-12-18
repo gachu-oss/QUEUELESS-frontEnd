@@ -25,7 +25,7 @@ export default function TicketStatus() {
       setTicket(data);
       setError('');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to load ticket details.');
+      setError(err.userMessage || err.response?.data?.detail || 'Failed to load ticket details.');
     } finally {
       setLoading(false);
     }
@@ -46,7 +46,7 @@ export default function TicketStatus() {
         setError('');
       } catch (err) {
         if (!active) return;
-        setError(err.response?.data?.detail || 'Failed to load ticket details.');
+        setError(err.userMessage || err.response?.data?.detail || 'Failed to load ticket details.');
       } finally {
         if (active) setLoading(false);
       }
@@ -81,7 +81,7 @@ export default function TicketStatus() {
       const updated = await updateTicketStatus(ticket.id, 'CANCELLED');
       if (updated) setTicket(updated);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not cancel ticket.');
+      setError(err.userMessage || err.response?.data?.detail || 'Could not cancel ticket.');
     } finally {
       setUpdating(false);
     }

@@ -40,7 +40,9 @@ export default function Register() {
         navigate('/organisations');
       }
     } catch (err) {
-      setError(err.response?.data?.detail || 'Registration failed. Please try again.');
+      setError(
+        err.userMessage || err.response?.data?.detail || 'Registration failed. Please try again.'
+      );
     } finally {
       setLoading(false);
     }

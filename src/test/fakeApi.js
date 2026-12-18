@@ -175,7 +175,7 @@ const routes = [
     const service = db.services.find((s) => same(s.id, body.service_id) && s.is_active !== false);
     if (!service) return fail(config, 404, 'SERVICE_NOT_FOUND', 'This service is not available.');
     const customerId = currentUser()?.id ?? mockUsers.customer.id;
-    if (db.tickets.some((t) => same(t.service_id, service.id) && same(t.user_id, customerId) && ACTIVE.includes(t.status))) {
+    if (db.tickets.some((t) => same(t.service_id, service.id) && same(t.customer_id, customerId) && ACTIVE.includes(t.status))) {
       return fail(config, 409, 'TICKET_ALREADY_ACTIVE', 'You already have an active ticket for this service.');
     }
     const ahead = db.tickets.filter((t) => same(t.service_id, service.id) && t.status === 'WAITING').length;
@@ -184,7 +184,7 @@ const routes = [
       ticket_number: `${service.prefix}-${String(db.tickets.length + 1).padStart(3, '0')}`,
       service_id: service.id,
       service_name: service.name,
-      user_id: customerId,
+      customer_id: customerId,
       status: 'WAITING',
       position: ahead + 1,
       estimated_wait_minutes: ahead * service.avg_service_minutes,
@@ -197,7 +197,7 @@ const routes = [
   ['get', /^\/api\/tickets\/me$/, ({ config }) => {
     const customerId = currentUser()?.id ?? mockUsers.customer.id;
     const mine = db.tickets
-      .filter((t) => same(t.user_id, customerId))
+      .filter((t) => same(t.customer_id, customerId))
       .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     return ok(config, mine);
   }],

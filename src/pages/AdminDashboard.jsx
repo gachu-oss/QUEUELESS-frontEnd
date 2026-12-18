@@ -122,7 +122,9 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
         }
       } catch (err) {
         if (active) {
-          setError(err.response?.data?.detail || 'Failed to load admin dashboard.');
+          setError(
+            err.userMessage || err.response?.data?.detail || 'Failed to load admin dashboard.'
+          );
         }
       } finally {
         if (active) setLoading(false);
@@ -141,7 +143,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
       const orgAnalytics = await getAnalytics(orgId);
       setAnalytics(orgAnalytics);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to refresh analytics.');
+      setError(err.userMessage || err.response?.data?.detail || 'Failed to refresh analytics.');
     }
   }, [orgId]);
 
@@ -194,7 +196,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
       setShowOrgForm(false);
       setNotice(`Organisation "${created.name}" created.`);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not create organisation.');
+      setError(err.userMessage || err.response?.data?.detail || 'Could not create organisation.');
     } finally {
       setSubmittingOrg(false);
     }
@@ -223,7 +225,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
       setAvgMinutes('10');
       setNotice(`Service "${created.name}" (${created.prefix}) created.`);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not create service.');
+      setError(err.userMessage || err.response?.data?.detail || 'Could not create service.');
     } finally {
       setSubmittingService(false);
     }
@@ -249,7 +251,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
         `Service "${service.name}" ${nextActive ? 'activated' : 'deactivated'}.`
       );
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not update service.');
+      setError(err.userMessage || err.response?.data?.detail || 'Could not update service.');
     }
   }
 
@@ -277,7 +279,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
         `Counter "${counter.name}" turned ${nextActive ? 'on' : 'off'}.`
       );
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not update counter.');
+      setError(err.userMessage || err.response?.data?.detail || 'Could not update counter.');
     }
   }
 
@@ -301,7 +303,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
       setCounterName('');
       setNotice(`Counter "${created.name}" created.`);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not create counter.');
+      setError(err.userMessage || err.response?.data?.detail || 'Could not create counter.');
     } finally {
       setSubmittingCounter(false);
     }
@@ -328,7 +330,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
       setStaffRole('STAFF');
       setNotice(`Staff member "${created.full_name || created.name}" added.`);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not add staff member.');
+      setError(err.userMessage || err.response?.data?.detail || 'Could not add staff member.');
     } finally {
       setSubmittingStaff(false);
     }
@@ -342,7 +344,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
       setStaffMembers(staffMembers.filter((m) => m.id !== member.id));
       setNotice(`Staff member "${member.full_name || member.name}" removed.`);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not remove staff member.');
+      setError(err.userMessage || err.response?.data?.detail || 'Could not remove staff member.');
     }
   }
 
@@ -360,6 +362,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
   }
 
   function getServiceName(serviceId) {
+    if (!serviceId) return 'Any service';
     const match = services.find((s) => String(s.id) === String(serviceId));
     return match ? match.name : `Service #${serviceId}`;
   }
@@ -372,10 +375,13 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
 
   const totalToday = analytics?.total_tickets_today ?? 0;
   const waitingCount = analytics?.waiting_count ?? 0;
+  const calledCount = analytics?.called_count ?? 0;
   const servingCount = analytics?.serving_count ?? 0;
   const completedCount = analytics?.completed_count ?? 0;
   const skippedCount = analytics?.skipped_count ?? 0;
   const cancelledCount = analytics?.cancelled_count ?? 0;
+  const avgWaitMinutes = analytics?.avg_wait_minutes;
+  const isOrgAdmin = (role) => role === 'ORG_ADMIN' || role === 'ADMIN';
   const completionRate =
     totalToday > 0 ? Math.round((completedCount / totalToday) * 100) : 0;
   const skipRate =
@@ -394,12 +400,17 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
     { label: 'Serving', value: servingCount, tone: 'text-brand-charcoal' },
     { label: 'Completed', value: completedCount, tone: 'text-brand-green' },
     { label: 'Skipped', value: skippedCount, tone: 'text-gray-500' },
-    { label: 'Avg. Wait', value: `${analytics?.avg_wait_minutes ?? 0}m`, tone: 'text-brand-charcoal' },
+    {
+      label: 'Avg. Wait',
+      value: avgWaitMinutes != null ? `${avgWaitMinutes}m` : '—',
+      tone: 'text-brand-charcoal',
+    },
   ];
 
   const breakdownRows = [
     { label: 'Completed', count: completedCount, bar: 'bg-brand-green' },
     { label: 'Waiting', count: waitingCount, bar: 'bg-brand-amber' },
+    { label: 'Called', count: calledCount, bar: 'bg-sky-600' },
     { label: 'Serving', count: servingCount, bar: 'bg-brand-charcoal' },
     { label: 'Skipped', count: skippedCount, bar: 'bg-gray-400' },
     { label: 'Cancelled', count: cancelledCount, bar: 'bg-red-400' },
@@ -746,7 +757,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                           </div>
                           <span
                             className={`text-[11px] font-bold tracking-wider shrink-0 ${
-                              member.role === 'ADMIN' ? 'text-amber-700' : 'text-gray-500'
+                              isOrgAdmin(member.role) ? 'text-amber-700' : 'text-gray-500'
                             }`}
                           >
                             {member.role}
@@ -993,21 +1004,22 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
             <section className="lg:col-span-5 bg-[#F8FBFA] border border-gray-200/80 rounded-2xl p-6">
               <h2 className="text-lg font-bold text-brand-green">Add Staff Member</h2>
               <p className="text-xs text-gray-500 mt-1 mb-5">
-                Assign counter staff or branch administrators.
+                Assign counter staff or branch administrators. The person must already have a
+                registered QueueLess account — they are looked up by email using their account
+                name.
               </p>
 
               <form onSubmit={handleAddStaff} className="space-y-4">
                 <div>
                   <label htmlFor="staffName" className={LABEL_CLASS}>
-                    Full Name
+                    Full Name <span className="font-normal normal-case text-gray-400">(optional)</span>
                   </label>
                   <input
                     id="staffName"
                     type="text"
-                    required
                     value={staffName}
                     onChange={(e) => setStaffName(e.target.value)}
-                    placeholder="e.g. David Kamau"
+                    placeholder="Optional — uses registered account name"
                     className={FIELD_CLASS}
                   />
                 </div>
@@ -1106,7 +1118,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                       <div className="flex items-center gap-4 shrink-0">
                         <span
                           className={`text-[11px] font-bold tracking-wider ${
-                            member.role === 'ADMIN' ? 'text-amber-700' : 'text-gray-500'
+                            isOrgAdmin(member.role) ? 'text-amber-700' : 'text-gray-500'
                           }`}
                         >
                           {member.role}
@@ -1195,7 +1207,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                       Average Wait Time
                     </p>
                     <p className="text-4xl font-extrabold text-brand-charcoal tabular-nums mt-2">
-                      {analytics.avg_wait_minutes} mins
+                      {avgWaitMinutes != null ? `${avgWaitMinutes} mins` : '—'}
                     </p>
                     <p className="text-xs text-gray-500 mt-8">
                       {waitingCount} currently waiting · {servingCount} serving

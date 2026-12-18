@@ -22,7 +22,7 @@ export default function CustomerDashboard() {
         if (active) setTickets(data);
       } catch (err) {
         if (active) {
-          setError(err.response?.data?.detail || 'Failed to load your tickets.');
+          setError(err.userMessage || err.response?.data?.detail || 'Failed to load your tickets.');
         }
       } finally {
         if (active) setLoading(false);
@@ -95,34 +95,43 @@ export default function CustomerDashboard() {
             </div>
           ) : (
             <div className="divide-y divide-gray-100">
-              {activeTickets.map((ticket) => (
-                <div
-                  key={ticket.id}
-                  className="py-3.5 flex items-center justify-between gap-3"
-                >
-                  <div>
-                    <p className="font-extrabold text-brand-green text-base">
-                      {ticket.ticket_number}
-                    </p>
-                    <p className="text-xs text-gray-600">
-                      {ticket.service_name || `Service #${ticket.service_id}`}
-                    </p>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {ticket.position ? `Position #${ticket.position} · ` : ''}
-                      Est. wait: {formatWaitDuration(ticket.estimated_wait_minutes)} (approx.)
-                    </p>
+              {activeTickets.map((ticket) => {
+                const showWait =
+                  ticket.status === 'WAITING' && ticket.estimated_wait_minutes != null;
+                return (
+                  <div
+                    key={ticket.id}
+                    className="py-3.5 flex items-center justify-between gap-3"
+                  >
+                    <div>
+                      <p className="font-extrabold text-brand-green text-base">
+                        {ticket.ticket_number}
+                      </p>
+                      <p className="text-xs text-gray-600">
+                        {ticket.service_name || `Service #${ticket.service_id}`}
+                      </p>
+                      {(ticket.position || showWait) && (
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {ticket.position ? `Position #${ticket.position}` : ''}
+                          {ticket.position && showWait ? ' · ' : ''}
+                          {showWait
+                            ? `Est. wait: ${formatWaitDuration(ticket.estimated_wait_minutes)} (approx.)`
+                            : ''}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-2">
+                      <Badge status={ticket.status} />
+                      <Link
+                        to={`/customer/tickets/${ticket.id}`}
+                        className="inline-flex items-center min-h-10 text-xs font-semibold text-brand-green hover:underline"
+                      >
+                        View Ticket →
+                      </Link>
+                    </div>
                   </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <Badge status={ticket.status} />
-                    <Link
-                      to={`/customer/tickets/${ticket.id}`}
-                      className="inline-flex items-center min-h-10 text-xs font-semibold text-brand-green hover:underline"
-                    >
-                      View Ticket →
-                    </Link>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>

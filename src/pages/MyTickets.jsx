@@ -27,7 +27,9 @@ export default function MyTickets() {
         if (active) setTickets(data);
       } catch (err) {
         if (active) {
-          setError(err.response?.data?.detail || 'Failed to load ticket history.');
+          setError(
+            err.userMessage || err.response?.data?.detail || 'Failed to load ticket history.'
+          );
         }
       } finally {
         if (active) setLoading(false);
@@ -51,7 +53,7 @@ export default function MyTickets() {
         )
       );
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not cancel ticket.');
+      setError(err.userMessage || err.response?.data?.detail || 'Could not cancel ticket.');
     } finally {
       setCancellingId(null);
     }
@@ -235,12 +237,23 @@ export default function MyTickets() {
                       <p className="text-sm font-semibold text-brand-charcoal mt-0.5 truncate">
                         {ticket.service_name || `Service #${ticket.service_id}`}
                       </p>
-                      {isActive && (
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          {ticket.position ? `Position #${ticket.position} · ` : ''}
-                          Est. wait: {formatWaitDuration(ticket.estimated_wait_minutes)} (approx.)
-                        </p>
-                      )}
+                      {isActive &&
+                        (ticket.position ||
+                          (ticket.status === 'WAITING' &&
+                            ticket.estimated_wait_minutes != null)) && (
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            {ticket.position ? `Position #${ticket.position}` : ''}
+                            {ticket.position &&
+                            ticket.status === 'WAITING' &&
+                            ticket.estimated_wait_minutes != null
+                              ? ' · '
+                              : ''}
+                            {ticket.status === 'WAITING' &&
+                            ticket.estimated_wait_minutes != null
+                              ? `Est. wait: ${formatWaitDuration(ticket.estimated_wait_minutes)} (approx.)`
+                              : ''}
+                          </p>
+                        )}
                     </div>
                   </div>
 

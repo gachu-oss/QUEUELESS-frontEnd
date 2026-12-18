@@ -29,7 +29,9 @@ export default function Organisations() {
         if (active) setOrganisations(data);
       } catch (err) {
         if (active) {
-          setError(err.response?.data?.detail || 'Failed to load organisations.');
+          setError(
+            err.userMessage || err.response?.data?.detail || 'Failed to load organisations.'
+          );
         }
       } finally {
         if (active) setLoading(false);

@@ -479,4 +479,158 @@ describe('Security, polling, and workflow fixes', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Analytics' }));
     expect(await screen.findByText('60%')).toBeInTheDocument();
   });
+
+  test('AdminDashboard handles null avg_wait_minutes, ORG_ADMIN highlight, called_count, and null counter service', async () => {
+    localStorage.setItem(
+      'queueless_user',
+      JSON.stringify({ id: 3, full_name: 'Grace', role: 'ADMIN', organisation_id: 'org-1' })
+    );
+    vi.spyOn(queueService, 'getOrganisations').mockResolvedValue([
+      { id: 'org-1', name: 'Clinic', is_active: true },
+    ]);
+    vi.spyOn(queueService, 'getAnalytics').mockResolvedValue({
+      organisation_id: 'org-1',
+      total_tickets_today: 4,
+      waiting_count: 1,
+      called_count: 2,
+      serving_count: 0,
+      completed_count: 1,
+      skipped_count: 0,
+      cancelled_count: 0,
+      avg_wait_minutes: null,
+    });
+    vi.spyOn(queueService, 'getServices').mockResolvedValue([]);
+    vi.spyOn(queueService, 'getCounters').mockResolvedValue([
+      { id: 'c-1', organisation_id: 'org-1', service_id: null, name: 'General Desk', is_active: true },
+    ]);
+    vi.spyOn(queueService, 'getStaffMembers').mockResolvedValue([
+      { id: 'm-1', full_name: 'Grace', email: 'grace@test.com', role: 'ORG_ADMIN', organisation_id: 'org-1' },
+    ]);
+
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/admin/dashboard']}>
+          <Routes>
+            <Route path="/admin/dashboard" element={<AdminDashboard initialTab="overview" />} />
+            <Route path="/admin/analytics" element={<AdminDashboard initialTab="analytics" />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+
+    expect(await screen.findByText('Any service')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.getByText('ORG_ADMIN')).toHaveClass('text-amber-700');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Analytics' }));
+    expect(await screen.findByText('Called')).toBeInTheDocument();
+    expect(screen.getByText('2 (50%)')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.queryByText(/^\s*mins$/)).not.toBeInTheDocument();
+  });
+
+  test('Login surfaces err.userMessage on network/no-response failure', async () => {
+    const networkErr = new Error('Network Error');
+    networkErr.userMessage = 'Cannot reach the server. Check your connection or API URL.';
+    vi.spyOn(queueService, 'loginUser').mockRejectedValueOnce(networkErr);
+
+    render(
+      <AuthProvider>
+        <MemoryRouter>
+          <Login />
+        </MemoryRouter>
+      </AuthProvider>
+    );
+
+    fireEvent.change(screen.getByLabelText(/Email/i), { target: { value: 'a@b.com' } });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Cannot reach the server. Check your connection or API URL.'
+    );
+  });
+
+  test('OrganisationServices disables Join Queue for staff/admin and StaffDashboard hides inactive services', async () => {
+    localStorage.setItem(
+      'queueless_user',
+      JSON.stringify({ id: 2, role: 'STAFF', organisation_id: 1 })
+    );
+    vi.spyOn(queueService, 'getOrganisations').mockResolvedValue([
+      { id: 1, name: 'Clinic', is_active: true },
+    ]);
+    vi.spyOn(queueService, 'getServices').mockResolvedValue([
+      { id: 101, organisation_id: 1, name: 'Active Dept', prefix: 'AD', avg_service_minutes: 5, waiting_count: 1, is_active: true },
+      { id: 102, organisation_id: 1, name: 'Paused Dept', prefix: 'PD', avg_service_minutes: 5, waiting_count: 0, is_active: false },
+    ]);
+    vi.spyOn(queueService, 'getCounters').mockResolvedValue([]);
+    vi.spyOn(queueService, 'getServiceQueue').mockResolvedValue([]);
+
+    const { unmount } = render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/organisations/1']}>
+          <Routes>
+            <Route path="/organisations/:id" element={<OrganisationServices />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+
+    expect(await screen.findByRole('button', { name: /Join Queue/i })).toBeDisabled();
+    expect(screen.getByText(/Customers only/i)).toBeInTheDocument();
+    unmount();
+
+    render(
+      <AuthProvider>
+        <MemoryRouter>
+          <StaffDashboard />
+        </MemoryRouter>
+      </AuthProvider>
+    );
+
+    expect(await screen.findByRole('option', { name: /Active Dept/i })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Paused Dept/i })).not.toBeInTheDocument();
+  });
+
+  test('CustomerDashboard and MyTickets hide Est. wait when a ticket is CALLED with null wait', async () => {
+    localStorage.setItem(
+      'queueless_user',
+      JSON.stringify({ id: 1, full_name: 'Amina', role: 'CUSTOMER' })
+    );
+    vi.spyOn(queueService, 'getMyTickets').mockResolvedValue([
+      {
+        id: 70,
+        ticket_number: 'GC-070',
+        service_id: 101,
+        service_name: 'Consultation',
+        status: 'CALLED',
+        position: 1,
+        estimated_wait_minutes: null,
+      },
+    ]);
+
+    const { unmount } = render(
+      <AuthProvider>
+        <MemoryRouter>
+          <CustomerDashboard />
+        </MemoryRouter>
+      </AuthProvider>
+    );
+
+    expect(await screen.findByText('GC-070')).toBeInTheDocument();
+    expect(screen.getByText('Position #1')).toBeInTheDocument();
+    expect(screen.queryByText(/Est\. wait/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Under 1 min/i)).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <MyTickets />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('GC-070')).toBeInTheDocument();
+    expect(screen.getByText('Position #1')).toBeInTheDocument();
+    expect(screen.queryByText(/Est\. wait/i)).not.toBeInTheDocument();
+  });
 });

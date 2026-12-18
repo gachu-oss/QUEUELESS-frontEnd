@@ -42,7 +42,7 @@ export default function Login() {
       login(data.user, data.access_token);
       redirectAfterAuth(data.user.role);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Invalid email or password.');
+      setError(err.userMessage || err.response?.data?.detail || 'Invalid email or password.');
     } finally {
       setLoading(false);
     }
@@ -54,8 +54,10 @@ export default function Login() {
       const data = await googleLoginUser(credentialResponse.credential);
       login(data.user, data.access_token);
       redirectAfterAuth(data.user.role);
-    } catch {
-      setError('Google sign-in failed. Please try again.');
+    } catch (err) {
+      setError(
+        err.userMessage || err.response?.data?.detail || 'Google sign-in failed. Please try again.'
+      );
     }
   }
 

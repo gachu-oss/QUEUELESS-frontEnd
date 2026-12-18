@@ -69,7 +69,7 @@ export default function OrganisationServices() {
         if (active) setWaitingCounts(counts);
       } catch (err) {
         if (active) {
-          setError(err.response?.data?.detail || 'Failed to load services.');
+          setError(err.userMessage || err.response?.data?.detail || 'Failed to load services.');
         }
       } finally {
         if (active) setLoading(false);
@@ -94,7 +94,9 @@ export default function OrganisationServices() {
       const ticket = await joinQueue(serviceId);
       navigate(`/customer/tickets/${ticket.id}`);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not join queue. Please try again.');
+      setError(
+        err.userMessage || err.response?.data?.detail || 'Could not join queue. Please try again.'
+      );
       setJoiningId(null);
     }
   }
@@ -174,11 +176,16 @@ export default function OrganisationServices() {
                   <Button
                     variant="primary"
                     className="w-full"
-                    disabled={joiningId === service.id}
+                    disabled={joiningId === service.id || isStaffOrAdmin}
                     onClick={() => handleJoinQueue(service.id)}
                   >
                     {joiningId === service.id ? 'Joining...' : 'Join Queue'}
                   </Button>
+                  {isStaffOrAdmin && (
+                    <p className="text-xs text-gray-500 text-center mt-2">
+                      Customers only — sign in with a customer account to join a queue.
+                    </p>
+                  )}
                 </div>
               </Card>
             );

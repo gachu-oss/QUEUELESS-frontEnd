@@ -38,8 +38,8 @@ This repository contains the **React + Vite frontend**. All data comes from the 
 | Resource | URL |
 | --- | --- |
 | Live website (Vercel) | `https://<your-vercel-domain>.vercel.app` *(added after deploy)* |
-| Backend API (Render) | `https://<your-service>.onrender.com` *(added after deploy)* |
-| Backend API docs | `https://<your-service>.onrender.com/docs` *(added after deploy)* |
+| Backend API (Vercel) | <https://queueless-backend-black.vercel.app> |
+| Backend API docs | <https://queueless-backend-black.vercel.app/docs> |
 | Backend repository | <https://github.com/gachu-oss/QUEUELESS-backend> |
 | Frontend repository | <https://github.com/gachu-oss/QUEUELESS-frontEnd> |
 
@@ -369,19 +369,19 @@ QUEUELESS-frontEnd/
 
 ## Deployment
 
-The backend runs on **Render** and the database on **Supabase** (see the [backend README](https://github.com/gachu-oss/QUEUELESS-backend#readme)). The frontend runs on **Vercel**.
+Both the frontend and the backend run on **Vercel**, with the database on **Supabase** (see the [backend README](https://github.com/gachu-oss/QUEUELESS-backend#readme)).
 
-1. Deploy the backend first and check that `https://<your-service>.onrender.com/health/db` returns `{"status": "ok", ...}`.
+1. Deploy the backend first and check that <https://queueless-backend-black.vercel.app/health/db> returns `{"status": "ok", ...}`.
 2. In Vercel, import this repository. `vercel.json` already sends every route to `index.html`.
 3. Add the environment variables in Vercel:
-   - `VITE_API_URL=https://<your-service>.onrender.com` (no `/api`, no trailing slash)
+   - `VITE_API_URL=https://queueless-backend-black.vercel.app` (no `/api`, no trailing slash)
    - `VITE_GOOGLE_CLIENT_ID=<your client ID>`
 4. Deploy, then add the Vercel URL to:
-   - the backend's `CORS_ORIGINS` on Render (preview URLs on `*.vercel.app` are already allowed)
+   - the backend's `CORS_ORIGINS` on Vercel (preview URLs on `*.vercel.app` are already allowed)
    - **Authorised JavaScript origins** for the OAuth client in Google Cloud Console
-5. Put the live URLs in [Live Links](#live-links).
+5. Put the live frontend URL in [Live Links](#live-links).
 
-> Render's free plan sleeps after about 15 minutes without traffic, so the first request after a break can take up to a minute.
+> The first request after an idle period may take a few extra seconds due to a Vercel serverless cold start and Supabase TLS handshake (the frontend timeout is set to 20 seconds).
 
 ---
 
